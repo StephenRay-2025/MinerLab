@@ -9,6 +9,7 @@ import { corsMiddleware, envValidationMiddleware } from "./middleware/cors";
 import { onError } from "./middleware/error-handler";
 import { requestIdMiddleware } from "./middleware/request-id";
 import { runHealthProbe } from "./scheduler/cron";
+import { runDiscovery } from "./scheduler/discovery-cron";
 import { runMarketCollection } from "./scheduler/market-cron";
 import type { AppEnv } from "./types";
 
@@ -73,6 +74,9 @@ export default {
     ctx.waitUntil(runHealthProbe(env.DB));
     if (controller.cron === "*/2 * * * *") {
       ctx.waitUntil(runMarketCollection(env.DB, fetch));
+    }
+    if (controller.cron === "*/10 * * * *") {
+      ctx.waitUntil(runDiscovery(env.DB, fetch));
     }
   },
 };

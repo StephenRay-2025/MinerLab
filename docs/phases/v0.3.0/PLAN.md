@@ -1,7 +1,7 @@
 # MemeLab v0.3.0 — Discovery 阶段计划
 
 - 阶段：v0.3.0 Discovery
-- 状态：待实施
+- 状态：已实施（待验收）
 - 基线：`ROADMAP.md`（冻结版）、`ADR-0002`（已接受）
 - 上游依赖：v0.1.0 Foundation、v0.2.0 Market Data（统一行情模型、Provider）
 - 交易安全边界：仅发现与建模；不评分、不下单、无付费 RPC
