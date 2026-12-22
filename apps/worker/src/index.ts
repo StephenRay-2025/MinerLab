@@ -12,6 +12,7 @@ import { runHealthProbe } from "./scheduler/cron";
 import { runDiscovery } from "./scheduler/discovery-cron";
 import { runMarketCollection } from "./scheduler/market-cron";
 import { runRiskEvaluation } from "./scheduler/risk-cron";
+import { runSignalShadow } from "./scheduler/signal-cron";
 import type { AppEnv } from "./types";
 
 const app = new Hono<AppEnv>();
@@ -81,6 +82,9 @@ export default {
     }
     if (controller.cron === "*/30 * * * *") {
       ctx.waitUntil(runRiskEvaluation(env.DB, fetch));
+    }
+    if (controller.cron === "*/20 * * * *") {
+      ctx.waitUntil(runSignalShadow(env.DB));
     }
   },
 };
