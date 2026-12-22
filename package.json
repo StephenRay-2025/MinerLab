@@ -1,0 +1,31 @@
+{
+  "name": "memelab",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.33.0",
+  "description": "MemeLab - Cloudflare-native meme coin market intelligence (foundation scaffold)",
+  "scripts": {
+    "dev": "pnpm --filter @memelab/worker dev",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "pnpm -r --if-present lint",
+    "format": "prettier --write \"**/*.{ts,json,jsonc,md}\"",
+    "format:check": "prettier --check \"**/*.{ts,json,jsonc,md}\"",
+    "test": "pnpm --filter @memelab/worker test",
+    "schema": "pnpm --filter @memelab/worker schema",
+    "deploy": "pnpm --filter @memelab/worker deploy",
+    "cf-typegen": "pnpm --filter @memelab/worker cf-typegen"
+  },
+  "devDependencies": {
+    "prettier": "3.6.2",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "workerd"
+    ]
+  }
+}

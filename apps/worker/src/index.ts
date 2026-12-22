@@ -1,0 +1,78 @@
+import { fromHono } from "chanfana";
+import { Hono } from "hono";
+import type { ContentfulStatusCode } from "hono/utils/http-status";
+import { HealthEndpoint } from "./endpoints/health";
+import { SourcesEndpoint } from "./endpoints/sources";
+import { SystemInfoEndpoint, SystemStatusEndpoint } from "./endpoints/system";
+import { requireDocsAccess, requireManagementAuth } from "./middleware/auth";
+import { corsMiddleware, envValidationMiddleware } from "./middleware/cors";
+import { onError } from "./middleware/error-handler";
+import { requestIdMiddleware } from "./middleware/request-id";
+import { runHealthProbe } from "./scheduler/cron";
+import { runMarketCollection } from "./scheduler/market-cron";
+import type { AppEnv } from "./types";
+
+const app = new Hono<AppEnv>();
+
+// 中间件顺序：request id -> 环境校验 -> CORS -> 全局错误处理
+app.use("*", requestIdMiddleware);
+app.use("*", envValidationMiddleware);
+app.use("*", corsMiddleware);
+app.onError(onError);
+
+// 文档页与 openapi.json 的生产保护（本地/预览公开，便于调试与契约导出）。
+for (const path of ["/", "/openapi.json", "/openapi.yaml"]) {
+  app.use(path, requireDocsAccess);
+}
+
+// 管理 API 保护：chanfana 2.8.3 的 get() 不支持「中间件 + 端点」链式，
+// 因此在底层 Hono app 上按路径挂载鉴权中间件。
+app.use("/api/v1/*", requireManagementAuth);
+
+// 未匹配路由也返回统一错误信封。
+app.notFound((c) =>
+  c.json(
+    {
+      ok: false,
+      error: { code: "NOT_FOUND", message: "Route not found", details: [] },
+      meta: { requestId: c.get("requestId") ?? "unknown" },
+    },
+    404 as ContentfulStatusCode,
+  ),
+);
+
+// OpenAPI registry：文档页 / 与 /openapi.json 由 Chanfana 自动生成。
+const openapi = fromHono(app, {
+  docs_url: "/",
+  openapi_url: "/openapi.json",
+  schema: {
+    info: {
+      title: "MemeLab API",
+      version: "0.1.0-foundation",
+      description: "MemeLab foundation API - system health, status and data source configuration.",
+    },
+  },
+});
+
+// 公开端点：进程存活检查（返回最小信息）。
+openapi.get("/health", HealthEndpoint);
+
+// 管理端点：鉴权已由 app.use('/api/v1/*') 统一施加。
+openapi.get("/api/v1/system/info", SystemInfoEndpoint);
+openapi.get("/api/v1/system/status", SystemStatusEndpoint);
+openapi.get("/api/v1/sources", SourcesEndpoint);
+
+/**
+ * Worker 默认导出：同时提供 HTTP 与 Cron 入口。
+ * Cron 仅做内部健康巡检并写 job_runs；waitUntil 保证异步写入不被提前终止。
+ */
+export default {
+  fetch: app.fetch,
+  async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    // 健康巡检始终执行；市场采集按 cron 表达式区分，避免与 15 分钟巡检同频。
+    ctx.waitUntil(runHealthProbe(env.DB));
+    if (controller.cron === "*/2 * * * *") {
+      ctx.waitUntil(runMarketCollection(env.DB, fetch));
+    }
+  },
+};

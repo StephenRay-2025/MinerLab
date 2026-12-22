@@ -1,0 +1,28 @@
+{
+  "name": "@memelab/worker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MemeLab Cloudflare Worker - Hono + Chanfana OpenAPI API",
+  "dependencies": {
+    "@memelab/contracts": "workspace:*",
+    "chanfana": "2.8.3",
+    "hono": "4.11.1",
+    "zod": "3.25.67"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-pool-workers": "0.21.3",
+    "@types/node": "24.10.1",
+    "typescript": "5.9.3",
+    "vitest": "4.1.10",
+    "wrangler": "4.136.1"
+  },
+  "scripts": {
+    "cf-typegen": "wrangler types",
+    "dev": "pnpm seedLocalDb && wrangler dev",
+    "seedLocalDb": "wrangler d1 migrations apply DB --local",
+    "migrate:remote": "wrangler d1 migrations apply DB --remote",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "schema": "chanfana -o openapi.json",
+    "test": "wrangler deploy --dry-run --env=\"\" && vitest run --config tests/vitest.config.mts"
+  }
+}

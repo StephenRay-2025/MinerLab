@@ -1,0 +1,31 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# env & secrets
+.env
+.env.*
+!.env.example
+.dev.vars
+*.pem
+
+# build output
+dist/
+.wrangler/
+*.tsbuildinfo
+
+# generated dashboard client (regenerated from openapi.json via scripts)
+apps/dashboard/src/lib/api/generated/
+
+# 注意：apps/worker/openapi.json 是契约产物，纳入版本控制，CI 校验其与实际代码一致。
+# schema.json 为旧 CLI 默认输出，不再使用。
+schema.json
+
+# logs & OS
+*.log
+.DS_Store
+Thumbs.db
+
+# editor
+.vscode/
+.idea/

@@ -1,0 +1,58 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "memelab-worker",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-10-08",
+  "upload_source_maps": true,
+  "observability": {
+    "enabled": true,
+  },
+  // 每 15 分钟一次轻量健康巡检；只检查内部依赖，不调用外部市场 API。
+  "triggers": {
+    "crons": ["*/15 * * * *", "*/2 * * * *"],
+  },
+  // 占位 database_id：首次部署前用 `wrangler d1 create memelab-db` 的真实 ID 替换。
+  // 本地开发（--local）不依赖该 ID；测试在隔离 D1 中执行。
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "memelab-db",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+    },
+  ],
+  // 默认（本地/preview）vars。生产环境在 env.production 中覆盖。
+  "vars": {
+    "ENVIRONMENT": "local",
+    "ALLOWED_ORIGIN": "http://localhost:5173",
+    "APP_VERSION": "0.1.0-foundation",
+    "ACCESS_ENABLED": "false",
+    "DEV_AUTH_BYPASS": "true",
+    "DOCS_PROTECTED_IN_PROD": "false",
+  },
+  "env": {
+    "production": {
+      "name": "memelab-worker-production",
+      "vars": {
+        "ENVIRONMENT": "production",
+        "ALLOWED_ORIGIN": "https://dashboard.example.com",
+        "APP_VERSION": "0.1.0-foundation",
+        "ACCESS_ENABLED": "true",
+        "DEV_AUTH_BYPASS": "false",
+        "DOCS_PROTECTED_IN_PROD": "true",
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "memelab-db",
+          "database_id": "00000000-0000-0000-0000-000000000000",
+        },
+      ],
+      "observability": {
+        "enabled": true,
+      },
+      "triggers": {
+        "crons": ["*/15 * * * *", "*/2 * * * *"],
+      },
+    },
+  },
+}

@@ -1,0 +1,14 @@
+# 依赖与构建产物
+node_modules/
+.wrangler/
+dist/
+pnpm-lock.yaml
+
+# 生成文件：由 wrangler / chanfana 生成，不手工格式化
+apps/worker/worker-configuration.d.ts
+apps/worker/openapi.json
+
+# 冻结基线与计划文档：使用专门的表格排版，不交由 Prettier 重排
+ROADMAP.md
+MemeLab_v0.1.0_Development_Plan.md
+README.md

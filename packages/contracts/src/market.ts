@@ -1,0 +1,150 @@
+import { z } from "zod";
+
+/**
+ * 统一行情数据模型（v0.2.0 / ADR-0001）。
+ * 借鉴 CCXT 字段语义但以 Zod 约束，作为 Provider 与下游版本的唯一契约来源。
+ */
+
+/** 数据质量状态：fresh（新鲜）/ stale（陈旧）/ invalid（无效，不得进入有效行情）。 */
+export const dataQualitySchema = z.enum(["fresh", "stale", "invalid"]);
+export type DataQuality = z.infer<typeof dataQualitySchema>;
+
+export const sourceIdSchema = z.enum([
+  "binance",
+  "bitget",
+  "dex_screener",
+  "geckoterminal",
+  "solana_rpc",
+]);
+export type SourceId = z.infer<typeof sourceIdSchema>;
+
+/** 统一 Ticker。数值为 number，时间戳为毫秒。 */
+export const tickerSchema = z.object({
+  symbol: z.string(),
+  source: sourceIdSchema,
+  timestamp: z.number().int(),
+  open: z.number().nullable(),
+  high: z.number().nullable(),
+  low: z.number().nullable(),
+  close: z.number().nullable(),
+  last: z.number(),
+  volume: z.number().nullable(),
+  quoteVolume: z.number().nullable(),
+  bid: z.number().nullable(),
+  ask: z.number().nullable(),
+  quality: dataQualitySchema,
+  raw: z.string().nullable(),
+});
+export type Ticker = z.infer<typeof tickerSchema>;
+
+/** OHLCV 单根 K 线：[timestamp, open, high, low, close, volume]。 */
+export const ohlcvSchema = z.tuple([
+  z.number().int(),
+  z.number(),
+  z.number(),
+  z.number(),
+  z.number(),
+  z.number(),
+]);
+export type OHLCV = z.infer<typeof ohlcvSchema>;
+
+/** 订单簿档位：[price, amount]。 */
+export const orderBookLevelSchema = z.tuple([z.number(), z.number()]);
+export type OrderBookLevel = z.infer<typeof orderBookLevelSchema>;
+
+export const orderBookSchema = z.object({
+  symbol: z.string(),
+  source: sourceIdSchema,
+  timestamp: z.number().int(),
+  bids: z.array(orderBookLevelSchema),
+  asks: z.array(orderBookLevelSchema),
+  quality: dataQualitySchema,
+});
+export type OrderBook = z.infer<typeof orderBookSchema>;
+
+export const tradeSideSchema = z.enum(["buy", "sell"]);
+export type TradeSide = z.infer<typeof tradeSideSchema>;
+
+export const tradeSchema = z.object({
+  id: z.string(),
+  symbol: z.string(),
+  source: sourceIdSchema,
+  price: z.number(),
+  amount: z.number(),
+  side: tradeSideSchema,
+  timestamp: z.number().int(),
+  quality: dataQualitySchema,
+});
+export type Trade = z.infer<typeof tradeSchema>;
+
+/** Provider 能力声明：该源支持哪些方法、请求 cost 权重、限流阈值。 */
+export const providerCapabilitiesSchema = z.object({
+  ticker: z.boolean(),
+  ohlcv: z.boolean(),
+  orderBook: z.boolean(),
+  trades: z.boolean(),
+});
+export type ProviderCapabilities = z.infer<typeof providerCapabilitiesSchema>;
+
+export const providerDescribeSchema = z.object({
+  id: sourceIdSchema,
+  displayName: z.string(),
+  capabilities: providerCapabilitiesSchema,
+  /** 各方法的请求 cost 权重，用于限流计数。 */
+  cost: z.object({
+    ticker: z.number().min(0),
+    ohlcv: z.number().min(0),
+    orderBook: z.number().min(0),
+    trades: z.number().min(0),
+  }),
+  /** 每分钟最大 cost 预算，0 表示不限（本地/公共源仍需保守）。 */
+  costBudgetPerMinute: z.number().min(0),
+});
+export type ProviderDescribe = z.infer<typeof providerDescribeSchema>;
+
+const QUOTE_CANDIDATES = ["USDT", "USDC", "BUSD", "FDUSD", "TUSD", "USD", "BTC", "ETH", "SOL"];
+
+/**
+ * symbol 归一化：统一为 `BASE/QUOTE` 大写格式。
+ * 支持交易所常见写法：BTCUSDT、BTC-USDT、BTC_USDT、BTC/USDT、binance:BTCUSDT。
+ * 无法识别 quote 时原样大写返回，不臆造。
+ */
+export function normalizeSymbol(raw: string): string {
+  const cleaned = raw
+    .trim()
+    .toUpperCase()
+    .replace(/^[^:]*:/, "")
+    .replace(/[_\s]+/g, "-");
+  if (cleaned.includes("/")) {
+    const [base, quote] = cleaned.split("/");
+    return `${base}/${quote}`;
+  }
+  const dash = cleaned.lastIndexOf("-");
+  if (dash > 0) {
+    return `${cleaned.slice(0, dash)}/${cleaned.slice(dash + 1)}`;
+  }
+  for (const quote of QUOTE_CANDIDATES) {
+    if (cleaned.length > quote.length && cleaned.endsWith(quote)) {
+      return `${cleaned.slice(0, -quote.length)}/${quote}`;
+    }
+  }
+  return cleaned;
+}
+
+/**
+ * 依据数据时间戳判定质量。now 为当前毫秒时间戳。
+ * fresh <= freshMs；stale <= staleMs；超过 staleMs 或时间戳非法记为 invalid。
+ */
+export function assessQuality(
+  timestamp: number,
+  now: number,
+  freshMs = 60_000,
+  staleMs = 300_000,
+): DataQuality {
+  if (!Number.isFinite(timestamp) || timestamp <= 0) return "invalid";
+  const age = now - timestamp;
+  if (age < 0) return "invalid";
+  if (age <= freshMs) return "fresh";
+  if (age <= staleMs) return "stale";
+  return "invalid";
+}

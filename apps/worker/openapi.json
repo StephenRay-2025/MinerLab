@@ -1,0 +1,423 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MemeLab API",
+    "version": "0.1.0-foundation",
+    "description": "MemeLab foundation API - system health, status and data source configuration."
+  },
+  "components": {
+    "schemas": {},
+    "parameters": {}
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Worker liveness probe",
+        "operationId": "getHealth",
+        "responses": {
+          "200": {
+            "description": "Worker is alive",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "ok"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "status"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "requestId"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/info": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Version, environment and build information",
+        "operationId": "getSystemInfo",
+        "responses": {
+          "200": {
+            "description": "System info",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "environment": {
+                          "type": "string"
+                        },
+                        "build": {
+                          "type": "object",
+                          "properties": {
+                            "target": {
+                              "type": "string"
+                            },
+                            "apiVersion": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "target",
+                            "apiVersion"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "version",
+                        "environment",
+                        "build"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "requestId"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/system/status": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "D1, Cron and access status",
+        "operationId": "getSystemStatus",
+        "responses": {
+          "200": {
+            "description": "Real system status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "environment": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "database": {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "healthy",
+                                "degraded",
+                                "down"
+                              ]
+                            },
+                            "checkedAt": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "checkedAt"
+                          ]
+                        },
+                        "cron": {
+                          "type": "object",
+                          "properties": {
+                            "lastRun": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "job_name": {
+                                  "type": "string"
+                                },
+                                "trigger_type": {
+                                  "type": "string"
+                                },
+                                "status": {
+                                  "type": "string"
+                                },
+                                "started_at": {
+                                  "type": "integer"
+                                },
+                                "finished_at": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
+                                },
+                                "duration_ms": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
+                                },
+                                "error_code": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "error_message": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "metadata_json": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "job_name",
+                                "trigger_type",
+                                "status",
+                                "started_at",
+                                "finished_at",
+                                "duration_ms",
+                                "error_code",
+                                "error_message",
+                                "metadata_json"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "lastRun"
+                          ]
+                        },
+                        "access": {
+                          "type": "object",
+                          "properties": {
+                            "managementProtected": {
+                              "type": "boolean"
+                            },
+                            "docsProtectedInProduction": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "managementProtected",
+                            "docsProtectedInProduction"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "environment",
+                        "version",
+                        "database",
+                        "cron",
+                        "access"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "requestId"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sources": {
+      "get": {
+        "tags": [
+          "Sources"
+        ],
+        "summary": "Data source configuration status",
+        "operationId": "listSources",
+        "responses": {
+          "200": {
+            "description": "Declared sources with real configuration status (initial: not_configured)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "source_id": {
+                            "type": "string"
+                          },
+                          "display_name": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "not_configured",
+                              "healthy",
+                              "degraded",
+                              "down"
+                            ]
+                          },
+                          "last_checked_at": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "last_success_at": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "last_error_code": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "updated_at": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "source_id",
+                          "display_name",
+                          "status",
+                          "last_checked_at",
+                          "last_success_at",
+                          "last_error_code",
+                          "updated_at"
+                        ]
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "requestId"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {}
+}
