@@ -237,15 +237,57 @@ export class HardeningService {
   /** /health 扩展摘要：任何 D1 异常都降级为 degraded，不向外泄露错误细节。 */
   async getHealthReport(): Promise<HealthReport> {
     const now = this.now();
+    const emptyDataChain = {
+      healthySources: 0,
+      downSources: 0,
+      unconfiguredSources: 0,
+      totalSources: 0,
+      recentFailedJobs: 0,
+      recentJobRuns: 0,
+    };
     try {
-      const [pause, activeLeases, circuits] = await Promise.all([
+      const [pause, activeLeases, circuits, sourceRow, jobRow] = await Promise.all([
         store.getSafetyPause(this.db, now),
         store.countActiveLeases(this.db, now),
         store.listCircuitStates(this.db),
+        this.db
+          .prepare(
+            `SELECT COUNT(*) AS total,
+                    COALESCE(SUM(CASE WHEN status = 'healthy' THEN 1 ELSE 0 END), 0) AS healthy,
+                    COALESCE(SUM(CASE WHEN status = 'down' THEN 1 ELSE 0 END), 0) AS down,
+                    COALESCE(SUM(CASE WHEN status = 'not_configured' THEN 1 ELSE 0 END), 0) AS unconfigured
+             FROM source_status`,
+          )
+          .first<Record<string, unknown>>(),
+        this.db
+          .prepare(
+            `SELECT COUNT(*) AS total,
+                    COALESCE(SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END), 0) AS failed
+             FROM (SELECT status FROM job_runs ORDER BY started_at DESC LIMIT 10)`,
+          )
+          .first<Record<string, unknown>>(),
       ]);
       const summary = circuitSummary(circuits);
+      const totalSources = Number(sourceRow?.total ?? 0);
+      const healthySources = Number(sourceRow?.healthy ?? 0);
+      const downSources = Number(sourceRow?.down ?? 0);
+      const unconfiguredSources = Number(sourceRow?.unconfigured ?? 0);
+      const recentJobRuns = Number(jobRow?.total ?? 0);
+      const recentFailedJobs = Number(jobRow?.failed ?? 0);
+      const dataChain = {
+        healthySources,
+        downSources,
+        unconfiguredSources,
+        totalSources,
+        recentFailedJobs,
+        recentJobRuns,
+      };
+      // 全部已配置源 down 或近期连续失败时降级；not_configured 是初始态，不视为故障。
+      const chainDegraded =
+        (downSources > 0 && healthySources === 0 && unconfiguredSources === 0) ||
+        recentFailedJobs >= 2;
       return {
-        status: pause.active || summary.openCount > 0 ? "degraded" : "ok",
+        status: pause.active || summary.openCount > 0 || chainDegraded ? "degraded" : "ok",
         checkedAt: now,
         leaseOrPause: {
           safetyPaused: pause.active,
@@ -253,6 +295,7 @@ export class HardeningService {
           activeLeases,
         },
         circuit: summary,
+        dataChain,
       };
     } catch {
       return {
@@ -260,6 +303,7 @@ export class HardeningService {
         checkedAt: now,
         leaseOrPause: { safetyPaused: true, reason: "STATE_UNAVAILABLE", activeLeases: 0 },
         circuit: { openCount: 0, halfOpenCount: 0, keys: [] },
+        dataChain: emptyDataChain,
       };
     }
   }

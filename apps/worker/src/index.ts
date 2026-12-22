@@ -20,7 +20,9 @@ import { requireDocsAccess, requireManagementAuth } from "./middleware/auth";
 import { corsMiddleware, envValidationMiddleware } from "./middleware/cors";
 import { onError } from "./middleware/error-handler";
 import { requestIdMiddleware } from "./middleware/request-id";
+import type { TaskCategory } from "./hardening/safety-pause";
 import { runHealthProbe } from "./scheduler/cron";
+import { createHardeningService, SafetyPauseError } from "./services/hardening-service";
 import { runDiscovery } from "./scheduler/discovery-cron";
 import { runHardeningMaintenance } from "./scheduler/hardening-cron";
 import { runMarketCollection } from "./scheduler/market-cron";
@@ -97,6 +99,24 @@ openapi.get("/api/v1/hardening/status", HardeningStatusEndpoint);
 openapi.get("/api/v1/incidents", IncidentsEndpoint);
 
 /**
+ * Cron 统一安全暂停守卫：暂停时静默跳过业务任务，健康/维护任务不受影响。
+ * 守卫异常不向 Cron 抛出，避免外部故障演变为 500。
+ */
+async function runGuardedCron(
+  db: D1Database,
+  category: TaskCategory,
+  task: () => Promise<void>,
+): Promise<void> {
+  try {
+    await createHardeningService({ db }).assertTaskAllowed(category);
+    await task();
+  } catch (err) {
+    if (err instanceof SafetyPauseError) return;
+    throw err;
+  }
+}
+
+/**
  * Worker 默认导出：同时提供 HTTP 与 Cron 入口。
  * Cron 仅做内部健康巡检并写 job_runs；waitUntil 保证异步写入不被提前终止。
  */
@@ -109,13 +129,13 @@ export default {
       ctx.waitUntil(runMarketCollection(env.DB, fetch));
     }
     if (controller.cron === "*/10 * * * *") {
-      ctx.waitUntil(runDiscovery(env.DB, fetch));
+      ctx.waitUntil(runGuardedCron(env.DB, "COLLECTION", () => runDiscovery(env.DB, fetch)));
     }
     if (controller.cron === "*/30 * * * *") {
-      ctx.waitUntil(runRiskEvaluation(env.DB, fetch));
+      ctx.waitUntil(runGuardedCron(env.DB, "SIGNAL", () => runRiskEvaluation(env.DB, fetch)));
     }
     if (controller.cron === "*/20 * * * *") {
-      ctx.waitUntil(runSignalShadow(env.DB));
+      ctx.waitUntil(runGuardedCron(env.DB, "SIGNAL", () => runSignalShadow(env.DB)));
     }
     if (controller.cron === "7 * * * *") {
       ctx.waitUntil(runHardeningMaintenance(env.DB));

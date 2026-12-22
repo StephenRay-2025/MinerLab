@@ -45,7 +45,7 @@ pnpm schema                # 导出 apps/worker/openapi.json（OpenAPI 3.1）
 pnpm build:dashboard       # 前端构建
 ```
 
-当前验证状态：format / typecheck / dry-run / schema / build 通过；**138 项用例全绿**（worker 133 + dashboard 5）。
+当前验证状态：format / typecheck / dry-run / schema / build 通过；**142 项用例全绿**（worker 137 + dashboard 5）。
 
 ## 部署前必做
 

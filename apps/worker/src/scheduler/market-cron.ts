@@ -1,8 +1,17 @@
 import type { CollectionTarget } from "../services/market-collector";
 import { collectTickers } from "../services/market-collector";
 import { JobRunModel } from "../endpoints/models/base";
+import { DEFAULT_CIRCUIT_OPTIONS } from "../hardening/circuit-breaker";
+import {
+  createHardeningService,
+  SafetyPauseError,
+  type HardeningService,
+} from "../services/hardening-service";
 
 export const MARKET_JOB = "market-ticker-collection";
+/** 系统级熔断键：全源失败一次即打开，避免每 2 分钟重复空转。 */
+export const MARKET_GLOBAL_CIRCUIT_KEY = "market-collection";
+const SOURCE_CIRCUIT_PREFIX = "provider:";
 
 /**
  * 默认采集目标（v0.2.0）：CEX 两个主流交易对 + 聚合/solana 各一个示例。
@@ -18,40 +27,20 @@ export const DEFAULT_TARGETS: CollectionTarget[] = [
   { source: "solana_rpc", symbol: "So11111111111111111111111111111111111111112" },
 ];
 
-/**
- * 市场数据 Cron：批量采集行情并写库，记录 job_runs。
- * 单任务失败不影响其他源；异常被捕获为脱敏摘要，不写堆栈。
- */
-export async function runMarketCollection(
-  db: D1Database,
-  fetchImpl: typeof fetch,
-  now = Date.now(),
-  targets: CollectionTarget[] = DEFAULT_TARGETS,
-): Promise<void> {
-  const id = crypto.randomUUID();
-  const startedAt = now;
-  let status = "success";
-  let errorCode: string | null = null;
-  let errorMessage: string | null = null;
-  let succeeded = 0;
-  let failed = 0;
+interface JobRunRecord {
+  id: string;
+  status: "success" | "failed" | "skipped";
+  startedAt: number;
+  finishedAt: number;
+  errorCode: string | null;
+  errorMessage: string | null;
+  succeeded: number;
+  failed: number;
+  skipped: number;
+  targets: number;
+}
 
-  try {
-    const results = await collectTickers({ db, fetch: fetchImpl, now: () => now, targets });
-    succeeded = results.filter((r) => r.ok).length;
-    failed = results.length - succeeded;
-    if (succeeded === 0 && results.length > 0) {
-      status = "failed";
-      errorCode = "ALL_SOURCES_FAILED";
-      errorMessage = "All provider ticker fetches failed";
-    }
-  } catch (err) {
-    status = "failed";
-    errorCode = "COLLECTION_ERROR";
-    errorMessage = `Collection failed (${err instanceof Error ? err.constructor.name : "NonError"})`;
-  }
-
-  const finishedAt = Date.now();
+async function writeJobRun(db: D1Database, run: JobRunRecord): Promise<void> {
   await db
     .prepare(
       `INSERT INTO ${JobRunModel.tableName}
@@ -59,16 +48,128 @@ export async function runMarketCollection(
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
-      id,
+      run.id,
       MARKET_JOB,
       "cron",
-      status,
-      startedAt,
-      finishedAt,
-      finishedAt - startedAt,
-      errorCode,
-      errorMessage,
-      JSON.stringify({ succeeded, failed, targets: targets.length }),
+      run.status,
+      run.startedAt,
+      run.finishedAt,
+      Math.max(0, run.finishedAt - run.startedAt),
+      run.errorCode,
+      run.errorMessage,
+      JSON.stringify({
+        succeeded: run.succeeded,
+        failed: run.failed,
+        skipped: run.skipped,
+        targets: run.targets,
+      }),
     )
     .run();
+}
+
+/**
+ * 市场数据 Cron（v0.9.0 加固）：
+ * - 入口受安全暂停门禁；暂停时跳过并写 job_runs=skipped，不抛异常（避免 Cron 500）。
+ * - 按源熔断门禁：OPEN 的目标本轮跳过；全源失败打开系统级熔断并触发全局安全暂停。
+ * - 单源失败隔离；错误码脱敏，不写堆栈；运行结束受控返回。
+ */
+export async function runMarketCollection(
+  db: D1Database,
+  fetchImpl: typeof fetch,
+  now = Date.now(),
+  targets: CollectionTarget[] = DEFAULT_TARGETS,
+  hardening?: HardeningService,
+): Promise<void> {
+  const id = crypto.randomUUID();
+  const startedAt = now;
+  const run: JobRunRecord = {
+    id,
+    status: "success",
+    startedAt,
+    finishedAt: startedAt,
+    errorCode: null,
+    errorMessage: null,
+    succeeded: 0,
+    failed: 0,
+    skipped: 0,
+    targets: targets.length,
+  };
+
+  // 系统级熔断：阈值 1（全源失败一次即打开）；按源熔断沿用默认阈值 3。
+  const globalHardening = createHardeningService({
+    db,
+    now: () => Date.now(),
+    circuitOptions: { ...DEFAULT_CIRCUIT_OPTIONS, failureThreshold: 1 },
+  });
+  const sourceHardening = hardening ?? createHardeningService({ db, now: () => Date.now() });
+
+  try {
+    try {
+      await sourceHardening.assertTaskAllowed("COLLECTION");
+    } catch (err) {
+      if (err instanceof SafetyPauseError) {
+        run.status = "skipped";
+        run.errorCode = "SAFETY_PAUSE";
+        run.errorMessage = "Task skipped by safety pause";
+        run.skipped = targets.length;
+        return;
+      }
+      throw err;
+    }
+
+    const globalGate = await globalHardening.checkCircuit(MARKET_GLOBAL_CIRCUIT_KEY);
+    if (!globalGate.allowed) {
+      run.status = "skipped";
+      run.errorCode = "CIRCUIT_OPEN";
+      run.errorMessage = "Collection circuit open";
+      run.skipped = targets.length;
+      return;
+    }
+
+    const allowedTargets: CollectionTarget[] = [];
+    for (const target of targets) {
+      const decision = await sourceHardening.checkCircuit(
+        `${SOURCE_CIRCUIT_PREFIX}${target.source}`,
+      );
+      if (decision.allowed) allowedTargets.push(target);
+      else run.skipped += 1;
+    }
+
+    const results = await collectTickers({
+      db,
+      fetch: fetchImpl,
+      now: () => Date.now(),
+      targets: allowedTargets,
+    });
+    run.succeeded = results.filter((r) => r.ok).length;
+    run.failed = results.length - run.succeeded;
+
+    for (const result of results) {
+      const key = `${SOURCE_CIRCUIT_PREFIX}${result.source}`;
+      if (result.ok) await sourceHardening.recordCircuitSuccess(key);
+      else await sourceHardening.recordCircuitFailure(key, result.errorCode ?? "UNKNOWN");
+    }
+
+    if (run.succeeded === 0 && allowedTargets.length > 0) {
+      run.status = "failed";
+      run.errorCode = "ALL_SOURCES_FAILED";
+      run.errorMessage = "All provider ticker fetches failed";
+      // 阈值 1：打开熔断 → 记录 CIRCUIT_OPEN 事件 + 全局安全暂停（故障安全优先）。
+      await globalHardening.recordCircuitFailure(MARKET_GLOBAL_CIRCUIT_KEY, "ALL_SOURCES_FAILED");
+    } else if (run.succeeded > 0) {
+      // 恢复后关闭系统级熔断并解除对应安全暂停。
+      await globalHardening.recordCircuitSuccess(MARKET_GLOBAL_CIRCUIT_KEY);
+    }
+  } catch (err) {
+    run.status = "failed";
+    run.errorCode = "COLLECTION_ERROR";
+    run.errorMessage = `Collection failed (${err instanceof Error ? err.constructor.name : "NonError"})`;
+  } finally {
+    run.finishedAt = Date.now();
+    try {
+      await writeJobRun(db, run);
+    } catch {
+      // 审计写入失败不向 Cron 抛出，避免 500；/health 会据 D1 状态降级。
+    }
+  }
 }

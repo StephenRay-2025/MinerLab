@@ -6,15 +6,15 @@
 
 ## 记录口径
 
-| 字段            | 口径                                                                                                                      |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Cron/任务成功率 | 当日 `job_runs` 中 `status='success'` 占比；失败需附 `error_code`。                                                       |
-| 熔断打开        | 当日 `circuit_breaker_state` 中 `state='OPEN'` 的瞬时次数，取 `/api/v1/hardening/status` 与事件 `CIRCUIT_OPEN` 交叉确认。 |
-| 安全暂停        | 当日 `incident_log` 中 `kind='PAUSE'` 的新增条数；恢复记 `RESUME`。                                                       |
-| 限流拒绝        | 当日 `incident_log` 中 `kind='RATE_LIMIT'` 的新增条数。                                                                   |
-| 资源采样        | 当日 `resource_usage_sample` 的 `duration_ms` 峰值、D1 读写行数与 `external_calls` 合计。                                 |
-| 账户差异        | 纯模拟账户，核对 `ledger_entry`/`sim_order`/`position`；任何无法解释差异立即升级并暂停。                                  |
-| 健康探针        | `/health` 返回 `status` 与 `checkedAt`；不得包含密钥或堆栈。                                                              |
+| 字段            | 口径                                                                                                                                                       |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cron/任务成功率 | 当日 `job_runs` 中 `status='success'` 占比；失败需附 `error_code`。`status='skipped'`（安全暂停/熔断主动跳过）不计入失败，但须单独记录当日跳过次数与原因。 |
+| 熔断打开        | 当日 `circuit_breaker_state` 中 `state='OPEN'` 的瞬时次数，取 `/api/v1/hardening/status` 与事件 `CIRCUIT_OPEN` 交叉确认。                                  |
+| 安全暂停        | 当日 `incident_log` 中 `kind='PAUSE'` 的新增条数；恢复记 `RESUME`。                                                                                        |
+| 限流拒绝        | 当日 `incident_log` 中 `kind='RATE_LIMIT'` 的新增条数。                                                                                                    |
+| 资源采样        | 当日 `resource_usage_sample` 的 `duration_ms` 峰值、D1 读写行数与 `external_calls` 合计。                                                                  |
+| 账户差异        | 纯模拟账户，核对 `ledger_entry`/`sim_order`/`position`；任何无法解释差异立即升级并暂停。                                                                   |
+| 健康探针        | `/health` 返回 `status` 与 `checkedAt`；不得包含密钥或堆栈。                                                                                               |
 
 ## 观察表（Day 1–30）
 

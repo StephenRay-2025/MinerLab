@@ -90,13 +90,51 @@
                             "halfOpenCount",
                             "keys"
                           ]
+                        },
+                        "dataChain": {
+                          "type": "object",
+                          "properties": {
+                            "healthySources": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "downSources": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "unconfiguredSources": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "totalSources": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "recentFailedJobs": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "recentJobRuns": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
+                          "required": [
+                            "healthySources",
+                            "downSources",
+                            "unconfiguredSources",
+                            "totalSources",
+                            "recentFailedJobs",
+                            "recentJobRuns"
+                          ]
                         }
                       },
                       "required": [
                         "status",
                         "checkedAt",
                         "leaseOrPause",
-                        "circuit"
+                        "circuit",
+                        "dataChain"
                       ]
                     },
                     "meta": {

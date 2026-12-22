@@ -148,6 +148,15 @@ export const healthReportSchema = z.object({
     halfOpenCount: z.number().int().min(0),
     keys: z.array(z.string()),
   }),
+  /** 采集链路健康度（v0.9.0 预检 P1-3）：只暴露计数，不泄露错误细节。 */
+  dataChain: z.object({
+    healthySources: z.number().int().min(0),
+    downSources: z.number().int().min(0),
+    unconfiguredSources: z.number().int().min(0),
+    totalSources: z.number().int().min(0),
+    recentFailedJobs: z.number().int().min(0),
+    recentJobRuns: z.number().int().min(0),
+  }),
 });
 export type HealthReport = z.infer<typeof healthReportSchema>;
 

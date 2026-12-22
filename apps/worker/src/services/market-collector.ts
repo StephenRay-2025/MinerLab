@@ -54,6 +54,8 @@ export async function collectTickers(options: CollectorOptions): Promise<Collect
     const provider = getProvider(target.source);
     const limiter = new RateLimiter(provider.describe, { now });
     const startedAt = now();
+    // 墙钟单独计量：now() 用于可注入的时间语义（测试确定性），耗时必须反映真实经过时间。
+    const wallStart = Date.now();
     const cost = provider.describe.cost.ticker;
 
     let ticker: Ticker | null = null;
@@ -84,6 +86,7 @@ export async function collectTickers(options: CollectorOptions): Promise<Collect
     }
 
     const finishedAt = now();
+    const durationMs = Date.now() - wallStart;
     await insertProviderCall(db, {
       id: crypto.randomUUID(),
       source: target.source,
@@ -92,7 +95,7 @@ export async function collectTickers(options: CollectorOptions): Promise<Collect
       cost,
       status: ok ? "success" : "failed",
       errorCode,
-      durationMs: finishedAt - startedAt,
+      durationMs,
       observedAt: finishedAt,
     });
     await updateSourceHealth(db, target.source, ok, errorCode, finishedAt);
@@ -103,7 +106,7 @@ export async function collectTickers(options: CollectorOptions): Promise<Collect
       ok,
       ticker,
       errorCode,
-      durationMs: finishedAt - startedAt,
+      durationMs,
     });
   }
 
