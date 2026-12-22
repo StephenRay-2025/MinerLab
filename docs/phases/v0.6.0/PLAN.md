@@ -1,7 +1,7 @@
 # MemeLab v0.6.0 — Paper Trading 阶段计划
 
 - 阶段：v0.6.0 Paper Trading
-- 状态：待实施
+- 状态：已实施（待验收）
 - 基线：`ROADMAP.md`（冻结版）、`ADR-0005`（已接受）
 - 上游依赖：v0.5.0 信号、v0.4.0 风险硬约束
 - 交易安全边界：**纯模拟**；SIM_ONLY 守卫，杜绝真实下单/私钥/API Key
