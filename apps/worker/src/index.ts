@@ -1,6 +1,16 @@
 import { fromHono } from "chanfana";
 import { Hono } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
+import {
+  MarketTickersEndpoint,
+  OverviewEndpoint,
+  PortfolioEndpoint,
+  RiskEndpoint,
+  SignalsEndpoint,
+  TokenDetailEndpoint,
+  TokensEndpoint,
+  TradesEndpoint,
+} from "./endpoints/dashboard";
 import { HealthEndpoint } from "./endpoints/health";
 import { SourcesEndpoint } from "./endpoints/sources";
 import { SystemInfoEndpoint, SystemStatusEndpoint } from "./endpoints/system";
@@ -64,6 +74,16 @@ openapi.get("/health", HealthEndpoint);
 openapi.get("/api/v1/system/info", SystemInfoEndpoint);
 openapi.get("/api/v1/system/status", SystemStatusEndpoint);
 openapi.get("/api/v1/sources", SourcesEndpoint);
+
+// Dashboard 业务读取端点（v0.7.0）：数据来自真实 D1，由 app.use('/api/v1/*') 统一鉴权。
+openapi.get("/api/v1/overview", OverviewEndpoint);
+openapi.get("/api/v1/markets/tickers", MarketTickersEndpoint);
+openapi.get("/api/v1/tokens", TokensEndpoint);
+openapi.get("/api/v1/tokens/:tokenId", TokenDetailEndpoint);
+openapi.get("/api/v1/signals", SignalsEndpoint);
+openapi.get("/api/v1/portfolio", PortfolioEndpoint);
+openapi.get("/api/v1/trades", TradesEndpoint);
+openapi.get("/api/v1/risk/evaluations", RiskEndpoint);
 
 /**
  * Worker 默认导出：同时提供 HTTP 与 Cron 入口。

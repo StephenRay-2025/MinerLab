@@ -26,11 +26,17 @@ jobs:
       - name: Format check
         run: pnpm format:check
 
+      - name: Generate API client (schema -> generated types)
+        run: pnpm generate:api
+
       - name: Typecheck
         run: pnpm -r --if-present typecheck
 
-      - name: Test (dry-run + integration)
+      - name: Test (worker integration + dashboard unit)
         run: pnpm test
+
+      - name: Build dashboard
+        run: pnpm build:dashboard
 
       - name: OpenAPI schema consistency
         run: |

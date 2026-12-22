@@ -417,6 +417,1008 @@
           }
         }
       }
+    },
+    "/api/v1/overview": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Real data overview counts",
+        "operationId": "getOverview",
+        "responses": {
+          "200": {
+            "description": "Overview counts from D1",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "tickers": {
+                          "type": "integer"
+                        },
+                        "tokens": {
+                          "type": "integer"
+                        },
+                        "pools": {
+                          "type": "integer"
+                        },
+                        "signals": {
+                          "type": "integer"
+                        },
+                        "orders": {
+                          "type": "integer"
+                        },
+                        "riskEvaluations": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "tickers",
+                        "tokens",
+                        "pools",
+                        "signals",
+                        "orders",
+                        "riskEvaluations"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "requestId"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/markets/tickers": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Latest tickers",
+        "operationId": "listMarketTickers",
+        "responses": {
+          "200": {
+            "description": "Latest tickers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "symbol": {
+                            "type": "string"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "last": {
+                            "type": "number"
+                          },
+                          "timestamp": {
+                            "type": "integer"
+                          },
+                          "quality": {
+                            "type": "string"
+                          },
+                          "observed_at": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "symbol",
+                          "source",
+                          "last",
+                          "timestamp",
+                          "quality",
+                          "observed_at"
+                        ]
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "requestId"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Discovered tokens",
+        "operationId": "listTokens",
+        "responses": {
+          "200": {
+            "description": "Tokens",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "token_id": {
+                            "type": "string"
+                          },
+                          "scope": {
+                            "type": "string",
+                            "enum": [
+                              "cex",
+                              "solana"
+                            ]
+                          },
+                          "symbol": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "mint": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "decimals": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "provenance": {
+                            "type": "string",
+                            "enum": [
+                              "live",
+                              "backfill"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "ACTIVE",
+                              "INACTIVE",
+                              "ARCHIVED"
+                            ]
+                          },
+                          "first_seen_at": {
+                            "type": "integer"
+                          },
+                          "last_seen_at": {
+                            "type": "integer"
+                          },
+                          "metadata_json": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "token_id",
+                          "scope",
+                          "symbol",
+                          "name",
+                          "mint",
+                          "decimals",
+                          "source",
+                          "provenance",
+                          "status",
+                          "first_seen_at",
+                          "last_seen_at",
+                          "metadata_json"
+                        ]
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "requestId"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tokens/{tokenId}": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Token detail with pools and risk",
+        "operationId": "getTokenDetail",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "tokenId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Token detail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "token": {
+                          "type": "object",
+                          "properties": {
+                            "token_id": {
+                              "type": "string"
+                            },
+                            "scope": {
+                              "type": "string",
+                              "enum": [
+                                "cex",
+                                "solana"
+                              ]
+                            },
+                            "symbol": {
+                              "type": "string"
+                            },
+                            "name": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "mint": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "decimals": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "source": {
+                              "type": "string"
+                            },
+                            "provenance": {
+                              "type": "string",
+                              "enum": [
+                                "live",
+                                "backfill"
+                              ]
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "ACTIVE",
+                                "INACTIVE",
+                                "ARCHIVED"
+                              ]
+                            },
+                            "first_seen_at": {
+                              "type": "integer"
+                            },
+                            "last_seen_at": {
+                              "type": "integer"
+                            },
+                            "metadata_json": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "token_id",
+                            "scope",
+                            "symbol",
+                            "name",
+                            "mint",
+                            "decimals",
+                            "source",
+                            "provenance",
+                            "status",
+                            "first_seen_at",
+                            "last_seen_at",
+                            "metadata_json"
+                          ]
+                        },
+                        "pools": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "pool_id": {
+                                "type": "string"
+                              },
+                              "scope": {
+                                "type": "string",
+                                "enum": [
+                                  "cex",
+                                  "solana"
+                                ]
+                              },
+                              "address": {
+                                "type": "string"
+                              },
+                              "dex": {
+                                "type": "string"
+                              },
+                              "program_id": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "base_token_id": {
+                                "type": "string"
+                              },
+                              "quote_token_id": {
+                                "type": "string"
+                              },
+                              "liquidity_usd": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "source": {
+                                "type": "string"
+                              },
+                              "provenance": {
+                                "type": "string",
+                                "enum": [
+                                  "live",
+                                  "backfill"
+                                ]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "ACTIVE",
+                                  "INACTIVE",
+                                  "ARCHIVED"
+                                ]
+                              },
+                              "first_seen_at": {
+                                "type": "integer"
+                              },
+                              "last_seen_at": {
+                                "type": "integer"
+                              },
+                              "metadata_json": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "pool_id",
+                              "scope",
+                              "address",
+                              "dex",
+                              "program_id",
+                              "base_token_id",
+                              "quote_token_id",
+                              "liquidity_usd",
+                              "source",
+                              "provenance",
+                              "status",
+                              "first_seen_at",
+                              "last_seen_at",
+                              "metadata_json"
+                            ]
+                          }
+                        },
+                        "risk": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "tokenId": {
+                                "type": "string"
+                              },
+                              "scope": {
+                                "type": "string",
+                                "enum": [
+                                  "cex",
+                                  "solana"
+                                ]
+                              },
+                              "verdict": {
+                                "type": "string",
+                                "enum": [
+                                  "PASS",
+                                  "WARNING",
+                                  "REJECT",
+                                  "UNKNOWN"
+                                ]
+                              },
+                              "score": {
+                                "type": "integer"
+                              },
+                              "ruleVersion": {
+                                "type": "string"
+                              },
+                              "evidence": {
+                                "type": "array",
+                                "items": {}
+                              },
+                              "notChecked": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "evaluatedAt": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "tokenId",
+                              "scope",
+                              "verdict",
+                              "score",
+                              "ruleVersion",
+                              "evidence",
+                              "notChecked",
+                              "evaluatedAt"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "token",
+                        "pools",
+                        "risk"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "requestId"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/signals": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Generated signals",
+        "operationId": "listSignals",
+        "responses": {
+          "200": {
+            "description": "Signals",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "signalId": {
+                            "type": "string"
+                          },
+                          "tokenId": {
+                            "type": "string"
+                          },
+                          "scope": {
+                            "type": "string",
+                            "enum": [
+                              "cex",
+                              "solana"
+                            ]
+                          },
+                          "action": {
+                            "type": "string",
+                            "enum": [
+                              "BUY",
+                              "SELL"
+                            ]
+                          },
+                          "direction": {
+                            "type": "string",
+                            "enum": [
+                              "long",
+                              "short"
+                            ]
+                          },
+                          "tag": {
+                            "type": "string"
+                          },
+                          "dedupeKey": {
+                            "type": "string"
+                          },
+                          "ringScore": {
+                            "type": "number"
+                          },
+                          "confidence": {
+                            "type": "number"
+                          },
+                          "snapshotId": {
+                            "type": "string"
+                          },
+                          "strategyVersion": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "signalId",
+                          "tokenId",
+                          "scope",
+                          "action",
+                          "direction",
+                          "tag",
+                          "dedupeKey",
+                          "ringScore",
+                          "confidence",
+                          "snapshotId",
+                          "strategyVersion",
+                          "createdAt"
+                        ]
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "requestId"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portfolio": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Simulation account snapshot",
+        "operationId": "getPortfolio",
+        "responses": {
+          "200": {
+            "description": "Account or null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "accountId": {
+                          "type": "string"
+                        },
+                        "baseCurrency": {
+                          "type": "string"
+                        },
+                        "cash": {
+                          "type": "number"
+                        },
+                        "lockedCash": {
+                          "type": "number"
+                        },
+                        "realizedPnl": {
+                          "type": "number"
+                        },
+                        "updatedAt": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "accountId",
+                        "baseCurrency",
+                        "cash",
+                        "lockedCash",
+                        "realizedPnl",
+                        "updatedAt"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "requestId"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/trades": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Simulated orders",
+        "operationId": "listTrades",
+        "responses": {
+          "200": {
+            "description": "Orders",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "orderId": {
+                            "type": "string"
+                          },
+                          "clientOrderId": {
+                            "type": "string"
+                          },
+                          "accountId": {
+                            "type": "string"
+                          },
+                          "tokenId": {
+                            "type": "string"
+                          },
+                          "scope": {
+                            "type": "string",
+                            "enum": [
+                              "cex",
+                              "solana"
+                            ]
+                          },
+                          "side": {
+                            "type": "string",
+                            "enum": [
+                              "BUY",
+                              "SELL"
+                            ]
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "PENDING_CREATE",
+                              "OPEN",
+                              "PARTIALLY_FILLED",
+                              "FILLED",
+                              "CANCELED",
+                              "FAILED",
+                              "PENDING_CANCEL"
+                            ]
+                          },
+                          "price": {
+                            "type": "number"
+                          },
+                          "amount": {
+                            "type": "number"
+                          },
+                          "filled": {
+                            "type": "number"
+                          },
+                          "fee": {
+                            "type": "number"
+                          },
+                          "strategyVersion": {
+                            "type": "string"
+                          },
+                          "signalId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "integer"
+                          },
+                          "updatedAt": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "orderId",
+                          "clientOrderId",
+                          "accountId",
+                          "tokenId",
+                          "scope",
+                          "side",
+                          "status",
+                          "price",
+                          "amount",
+                          "filled",
+                          "fee",
+                          "strategyVersion",
+                          "signalId",
+                          "createdAt",
+                          "updatedAt"
+                        ]
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "requestId"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/risk/evaluations": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Risk evaluations",
+        "operationId": "listRiskEvaluations",
+        "responses": {
+          "200": {
+            "description": "Risk evaluations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "tokenId": {
+                            "type": "string"
+                          },
+                          "scope": {
+                            "type": "string",
+                            "enum": [
+                              "cex",
+                              "solana"
+                            ]
+                          },
+                          "verdict": {
+                            "type": "string",
+                            "enum": [
+                              "PASS",
+                              "WARNING",
+                              "REJECT",
+                              "UNKNOWN"
+                            ]
+                          },
+                          "score": {
+                            "type": "integer"
+                          },
+                          "ruleVersion": {
+                            "type": "string"
+                          },
+                          "evidence": {
+                            "type": "array",
+                            "items": {}
+                          },
+                          "notChecked": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "evaluatedAt": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "tokenId",
+                          "scope",
+                          "verdict",
+                          "score",
+                          "ruleVersion",
+                          "evidence",
+                          "notChecked",
+                          "evaluatedAt"
+                        ]
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "requestId"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "webhooks": {}
