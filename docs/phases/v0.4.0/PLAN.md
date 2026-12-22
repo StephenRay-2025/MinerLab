@@ -1,7 +1,7 @@
 # MemeLab v0.4.0 — Risk Engine 阶段计划
 
 - 阶段：v0.4.0 Risk Engine
-- 状态：待实施
+- 状态：已实施（待验收）
 - 基线：`ROADMAP.md`（冻结版）、`ADR-0003`（已接受）
 - 上游依赖：v0.2.0 Market Data、v0.3.0 Discovery（候选实体与行情）
 - 交易安全边界：仅输出风险结论；缺失数据不推断安全，不产生交易

@@ -11,6 +11,7 @@ import { requestIdMiddleware } from "./middleware/request-id";
 import { runHealthProbe } from "./scheduler/cron";
 import { runDiscovery } from "./scheduler/discovery-cron";
 import { runMarketCollection } from "./scheduler/market-cron";
+import { runRiskEvaluation } from "./scheduler/risk-cron";
 import type { AppEnv } from "./types";
 
 const app = new Hono<AppEnv>();
@@ -77,6 +78,9 @@ export default {
     }
     if (controller.cron === "*/10 * * * *") {
       ctx.waitUntil(runDiscovery(env.DB, fetch));
+    }
+    if (controller.cron === "*/30 * * * *") {
+      ctx.waitUntil(runRiskEvaluation(env.DB, fetch));
     }
   },
 };
