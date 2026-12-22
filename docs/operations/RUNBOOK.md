@@ -1,0 +1,85 @@
+# MemeLab 运行手册（v0.9.0）
+
+- 适用范围：本地/preview/production 的 Worker + D1；所有管理 API 在生产受 Cloudflare Access 保护。
+- 安全边界：系统仅模拟交易；禁止在运行时填入私钥、API Secret 或真实交易网关地址。
+- 值班原则：故障安全失败优先——状态不明时按已暂停处理，先止损再定位。
+
+## 1. 日常巡检（建议每日一次）
+
+1. 健康探针（公开，最小信息）：
+   ```bash
+   curl -sS https://<worker-host>/health | jq .
+   ```
+   关注 `data.status`（`ok`/`degraded`）、`data.checkedAt`、`data.leaseOrPause.safetyPaused`、`data.circuit`。
+2. 加固状态（管理 API，生产需 Access 身份头）：
+   ```bash
+   curl -sS -H "Cf-Access-Authenticated-User-Email: <your-email>" \
+     https://<worker-host>/api/v1/hardening/status | jq .
+   ```
+   关注 `safetyPause.active`、`circuits[].state`、`rateLimits[].allowed`、`activeLeases`、`recentIncidents`。
+3. 最近事件：
+   ```bash
+   curl -sS -H "Cf-Access-Authenticated-User-Email: <your-email>" \
+     https://<worker-host>/api/v1/incidents | jq '.[0:10]'
+   ```
+4. 任务执行：
+   ```sql
+   SELECT job_name, status, error_code, started_at
+   FROM job_runs ORDER BY started_at DESC LIMIT 20;
+   ```
+5. 资源用量：
+   ```sql
+   SELECT scope, task_key, MAX(duration_ms) AS peak_ms, SUM(external_calls) AS calls
+   FROM resource_usage_sample WHERE recorded_at > ? GROUP BY scope, task_key;
+   ```
+6. `wrangler tail memelab-worker` 观察结构化日志（只含类型与摘要；出现完整请求体或堆栈视为缺陷）。
+
+## 2. Cron 失败
+
+- 现象：`job_runs` 出现连续 `failed`，或 dashboard 数据停止更新。
+- 步骤：
+  1. 查 `error_code` 与 `incident_log` 最近 `FAILURE`；不要依赖原始异常文案排障。
+  2. 检查上游可用性（`/api/v1/sources`）与 `provider_call_log` 的状态/耗时。
+  3. 若为外部调用失败，先确认 `circuit_breaker_state` 是否 OPEN；不要手工重试放大流量。
+  4. 需要重放时，用新的 `idempotency_key` 获取 `task_lease`，复用 `discovery_cursor` 位点续跑；绝不清空游标。
+  5. 修复后观察至少一个完整 Cron 周期，确认 `job_runs` 恢复 success。
+- 升级：连续 3 个周期失败或出现无法解释的账户差异 → 立即安全暂停并升级项目负责人。
+
+## 3. 熔断打开（CIRCUIT_OPEN）
+
+- 现象：`circuits[].state='OPEN'`，`incident_log` 有 `CIRCUIT_OPEN`，采集任务跳过。
+- 含义：上游持续失败，OPEN 期间快速失败；冷却窗口结束后自动切 HALF_OPEN 放一个探针。
+- 步骤：
+  1. 记录 `breaker_key`、`opened_at`、`next_probe_at`、`last_error_code`。
+  2. 不要手动清空 `circuit_breaker_state` 以绕过熔断。
+  3. 待探针成功后状态自动 CLOSED，并解除因熔断触发的暂停；确认 `RECOVERY` 事件。
+  4. 若 HALF_OPEN 探针再次失败，会重新 OPEN 并重置冷却；继续等待并排查上游。
+- 告警阈值：`/health` 连续 5 分钟 `degraded`，或单日 `CIRCUIT_OPEN` ≥ 3 次。
+
+## 4. 安全暂停（PAUSE）
+
+- 现象：`safetyPause.active=true`，采集/信号/交易类任务被 `SafetyPauseError` 跳过；健康探针仍可用。
+- 步骤：
+  1. 查 `incident_log` 最新 `PAUSE` 的 `reason`：`CIRCUIT_OPEN:<key>` 表示熔断联动；`MANUAL` 表示人工；`STATE_UNAVAILABLE` 表示状态不可读。
+  2. `STATE_UNAVAILABLE` 优先排查 D1 绑定与迁移状态，不直接恢复。
+  3. 确认上游恢复、根因消除后，才调用管理入口清除暂停；清除会写 `RESUME` 事件。
+  4. 恢复后观察至少 15 分钟，确认无新 `FAILURE` 与任务跳过。
+- 原则：宁可多暂停一分钟，不在状态未知时放行任务。
+
+## 5. D1 备份与恢复
+
+- 详细步骤与验证标准见 `docs/operations/BACKUP_RESTORE.md`。
+- 本地日常快照：在迁移完成后导出 JSON 快照并异地保存；不要在版本发布前才首次演练。
+- 远程操作需所有者授权；恢复只做 `INSERT OR IGNORE`，不覆盖现有行。
+
+## 6. 告警与升级
+
+| 级别 | 触发                                             | 动作                         |
+| ---- | ------------------------------------------------ | ---------------------------- |
+| P3   | 单次 Cron 失败或单次限流拒绝                     | 记录事件，下一周期观察       |
+| P2   | 连续 3 次失败 / 熔断打开 / 手动暂停              | 值班排查，更新事件摘要       |
+| P1   | 安全暂停超过 30 分钟 / 资源超免费额度 / 账户差异 | 立即升级项目负责人，暂停发布 |
+| P0   | 数据泄露、私钥或密钥入库、疑似真实交易路径       | 停用相关端点并上报所有者     |
+
+- 升级信息只包含：时间、环境、事件 ID、稳定错误码、影响范围；不传送密钥、请求体或完整堆栈。
+- Beta 期间每日对照 `docs/phases/v0.9.0/BETA_OBSERVATION.md` 填写观察值，不得补造历史数据。

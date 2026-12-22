@@ -16,11 +16,20 @@ async function get<T>(path: string, headers?: Record<string, string>) {
 
 describe("MemeLab API integration", () => {
   it("GET /health returns unified success envelope with request ID", async () => {
-    const { res, body } = await get<{ status: string }>("/health");
+    const { res, body } = await get<{
+      status: string;
+      checkedAt: number;
+      leaseOrPause: { safetyPaused: boolean };
+      circuit: { openCount: number };
+    }>("/health");
 
     expect(res.status).toBe(200);
     expect(body.ok).toBe(true);
-    expect(body.data).toEqual({ status: "ok" });
+    // v0.9.0 扩展了健康检查字段，保留 status:"ok" 向后兼容。
+    expect(body.data?.status).toBe("ok");
+    expect(body.data?.checkedAt).toBeTypeOf("number");
+    expect(body.data?.leaseOrPause.safetyPaused).toBe(false);
+    expect(body.data?.circuit.openCount).toBe(0);
     expect(body.meta.requestId).toBeTruthy();
     expect(res.headers.get("X-Request-Id")).toBeTruthy();
   });

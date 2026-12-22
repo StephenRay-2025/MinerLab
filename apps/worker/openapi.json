@@ -15,11 +15,11 @@
         "tags": [
           "System"
         ],
-        "summary": "Worker liveness probe",
+        "summary": "Worker health probe with hardening summary",
         "operationId": "getHealth",
         "responses": {
           "200": {
-            "description": "Worker is alive",
+            "description": "Worker health status",
             "content": {
               "application/json": {
                 "schema": {
@@ -37,12 +37,66 @@
                         "status": {
                           "type": "string",
                           "enum": [
-                            "ok"
+                            "ok",
+                            "degraded"
+                          ]
+                        },
+                        "checkedAt": {
+                          "type": "integer"
+                        },
+                        "leaseOrPause": {
+                          "type": "object",
+                          "properties": {
+                            "safetyPaused": {
+                              "type": "boolean"
+                            },
+                            "reason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "activeLeases": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
+                          "required": [
+                            "safetyPaused",
+                            "reason",
+                            "activeLeases"
+                          ]
+                        },
+                        "circuit": {
+                          "type": "object",
+                          "properties": {
+                            "openCount": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "halfOpenCount": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "keys": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "required": [
+                            "openCount",
+                            "halfOpenCount",
+                            "keys"
                           ]
                         }
                       },
                       "required": [
-                        "status"
+                        "status",
+                        "checkedAt",
+                        "leaseOrPause",
+                        "circuit"
                       ]
                     },
                     "meta": {
@@ -1393,6 +1447,865 @@
                           "evidence",
                           "notChecked",
                           "evaluatedAt"
+                        ]
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "requestId"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/backtests": {
+      "get": {
+        "tags": [
+          "Backtest"
+        ],
+        "summary": "List backtest runs",
+        "operationId": "listBacktestRuns",
+        "responses": {
+          "200": {
+            "description": "Backtest run summaries from D1",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "run_id": {
+                            "type": "string"
+                          },
+                          "symbol": {
+                            "type": "string"
+                          },
+                          "source": {
+                            "type": "string",
+                            "enum": [
+                              "binance",
+                              "bitget",
+                              "dex_screener",
+                              "geckoterminal",
+                              "solana_rpc"
+                            ]
+                          },
+                          "scope": {
+                            "type": "string",
+                            "enum": [
+                              "cex",
+                              "solana"
+                            ]
+                          },
+                          "interval": {
+                            "type": "string"
+                          },
+                          "start_ts": {
+                            "type": "integer"
+                          },
+                          "end_ts": {
+                            "type": "integer"
+                          },
+                          "strategy_version": {
+                            "type": "string"
+                          },
+                          "engine_version": {
+                            "type": "string"
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "RUNNING",
+                              "COMPLETED",
+                              "FAILED"
+                            ]
+                          },
+                          "config_json": {
+                            "type": "string"
+                          },
+                          "candle_count": {
+                            "type": "integer"
+                          },
+                          "created_at": {
+                            "type": "integer"
+                          },
+                          "completed_at": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "run_id",
+                          "symbol",
+                          "source",
+                          "scope",
+                          "interval",
+                          "start_ts",
+                          "end_ts",
+                          "strategy_version",
+                          "engine_version",
+                          "status",
+                          "config_json",
+                          "candle_count",
+                          "created_at",
+                          "completed_at"
+                        ]
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "requestId"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/backtests/{runId}": {
+      "get": {
+        "tags": [
+          "Backtest"
+        ],
+        "summary": "Get a backtest report by runId",
+        "operationId": "getBacktestReport",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "runId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Backtest report or null when runId is unknown",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "runId": {
+                          "type": "string"
+                        },
+                        "generatedAt": {
+                          "type": "integer"
+                        },
+                        "engineVersion": {
+                          "type": "string"
+                        },
+                        "strategyVersion": {
+                          "type": "string"
+                        },
+                        "config": {
+                          "type": "object",
+                          "properties": {
+                            "symbol": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "scope": {
+                              "type": "string",
+                              "enum": [
+                                "cex",
+                                "solana"
+                              ]
+                            },
+                            "source": {
+                              "type": "string",
+                              "enum": [
+                                "binance",
+                                "bitget",
+                                "dex_screener",
+                                "geckoterminal",
+                                "solana_rpc"
+                              ]
+                            },
+                            "interval": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "startTs": {
+                              "type": "integer"
+                            },
+                            "endTs": {
+                              "type": "integer"
+                            },
+                            "initialCash": {
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            },
+                            "startupCandleCount": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "fees": {
+                              "type": "object",
+                              "properties": {
+                                "maker": {
+                                  "type": "number",
+                                  "minimum": 0
+                                },
+                                "taker": {
+                                  "type": "number",
+                                  "minimum": 0
+                                },
+                                "flat": {
+                                  "type": "number",
+                                  "minimum": 0
+                                }
+                              },
+                              "required": [
+                                "maker",
+                                "taker",
+                                "flat"
+                              ]
+                            },
+                            "slippage": {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            "strategyVersion": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "symbol",
+                            "scope",
+                            "source",
+                            "interval",
+                            "startTs",
+                            "endTs",
+                            "initialCash",
+                            "startupCandleCount",
+                            "fees",
+                            "slippage",
+                            "strategyVersion"
+                          ]
+                        },
+                        "coverage": {
+                          "type": "object",
+                          "properties": {
+                            "candleCount": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "startTs": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "endTs": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "expectedIntervalMs": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0
+                            },
+                            "gaps": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "fromTs": {
+                                    "type": "integer"
+                                  },
+                                  "toTs": {
+                                    "type": "integer"
+                                  },
+                                  "missingCandles": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  }
+                                },
+                                "required": [
+                                  "fromTs",
+                                  "toTs",
+                                  "missingCandles"
+                                ]
+                              }
+                            },
+                            "limitations": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            }
+                          },
+                          "required": [
+                            "candleCount",
+                            "startTs",
+                            "endTs",
+                            "expectedIntervalMs",
+                            "gaps",
+                            "limitations"
+                          ]
+                        },
+                        "sampleCount": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "metrics": {
+                          "type": "object",
+                          "properties": {
+                            "totalReturnPct": {
+                              "type": "number"
+                            },
+                            "winRate": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            },
+                            "profitFactor": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "maxDrawdownPct": {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            "avgHoldingMs": {
+                              "type": "number"
+                            },
+                            "tradeCount": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "finalEquity": {
+                              "type": "number"
+                            },
+                            "sharpe": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "sortino": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "calmar": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "baselineReturnPct": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "totalReturnPct",
+                            "winRate",
+                            "profitFactor",
+                            "maxDrawdownPct",
+                            "avgHoldingMs",
+                            "tradeCount",
+                            "finalEquity",
+                            "sharpe",
+                            "sortino",
+                            "calmar",
+                            "baselineReturnPct"
+                          ]
+                        },
+                        "baseline": {
+                          "type": "object",
+                          "properties": {
+                            "method": {
+                              "type": "string",
+                              "enum": [
+                                "1/N equal-weight buy & hold"
+                              ]
+                            },
+                            "symbols": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "returnPct": {
+                              "type": "number"
+                            },
+                            "excessReturnPct": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "method",
+                            "symbols",
+                            "returnPct",
+                            "excessReturnPct"
+                          ]
+                        },
+                        "metricDefinitions": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "string"
+                          }
+                        },
+                        "limitations": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "runId",
+                        "generatedAt",
+                        "engineVersion",
+                        "strategyVersion",
+                        "config",
+                        "coverage",
+                        "sampleCount",
+                        "metrics",
+                        "baseline",
+                        "metricDefinitions",
+                        "limitations"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "requestId"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/hardening/status": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Hardening status: circuit breaker, rate limit, safety pause and recent incidents",
+        "operationId": "getHardeningStatus",
+        "responses": {
+          "200": {
+            "description": "Hardening status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "ok",
+                            "degraded"
+                          ]
+                        },
+                        "checkedAt": {
+                          "type": "integer"
+                        },
+                        "safetyPause": {
+                          "type": "object",
+                          "properties": {
+                            "active": {
+                              "type": "boolean"
+                            },
+                            "reason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "pausedAt": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "resumedAt": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "updatedAt": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "active",
+                            "reason",
+                            "pausedAt",
+                            "resumedAt",
+                            "updatedAt"
+                          ]
+                        },
+                        "circuits": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "key": {
+                                "type": "string"
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": [
+                                  "CLOSED",
+                                  "OPEN",
+                                  "HALF_OPEN"
+                                ]
+                              },
+                              "failureCount": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "successCount": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "openedAt": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "nextProbeAt": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "lastErrorCode": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "updatedAt": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "key",
+                              "state",
+                              "failureCount",
+                              "successCount",
+                              "openedAt",
+                              "nextProbeAt",
+                              "lastErrorCode",
+                              "updatedAt"
+                            ]
+                          }
+                        },
+                        "rateLimits": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "allowed": {
+                                "type": "boolean"
+                              },
+                              "key": {
+                                "type": "string"
+                              },
+                              "limit": {
+                                "type": "integer",
+                                "exclusiveMinimum": 0
+                              },
+                              "remaining": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "cost": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "resetAt": {
+                                "type": "integer"
+                              },
+                              "retryAfterMs": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "reason": {
+                                "type": "string",
+                                "enum": [
+                                  "ALLOWED",
+                                  "WINDOW_RESET",
+                                  "LIMIT_EXCEEDED"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "allowed",
+                              "key",
+                              "limit",
+                              "remaining",
+                              "cost",
+                              "resetAt",
+                              "retryAfterMs",
+                              "reason"
+                            ]
+                          }
+                        },
+                        "activeLeases": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "recentIncidents": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "FAILURE",
+                                  "RECOVERY",
+                                  "PAUSE",
+                                  "RESUME",
+                                  "CIRCUIT_OPEN",
+                                  "CIRCUIT_CLOSED",
+                                  "RATE_LIMIT",
+                                  "CLEANUP",
+                                  "BACKUP",
+                                  "RESTORE"
+                                ]
+                              },
+                              "severity": {
+                                "type": "string",
+                                "enum": [
+                                  "info",
+                                  "warn",
+                                  "error"
+                                ]
+                              },
+                              "source": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              },
+                              "details": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "createdAt": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "kind",
+                              "severity",
+                              "source",
+                              "message",
+                              "details",
+                              "createdAt"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "checkedAt",
+                        "safetyPause",
+                        "circuits",
+                        "rateLimits",
+                        "activeLeases",
+                        "recentIncidents"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "requestId"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/incidents": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Recent hardening incidents (sanitized messages only)",
+        "operationId": "getIncidents",
+        "responses": {
+          "200": {
+            "description": "Incident list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "FAILURE",
+                              "RECOVERY",
+                              "PAUSE",
+                              "RESUME",
+                              "CIRCUIT_OPEN",
+                              "CIRCUIT_CLOSED",
+                              "RATE_LIMIT",
+                              "CLEANUP",
+                              "BACKUP",
+                              "RESTORE"
+                            ]
+                          },
+                          "severity": {
+                            "type": "string",
+                            "enum": [
+                              "info",
+                              "warn",
+                              "error"
+                            ]
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          },
+                          "details": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "kind",
+                          "severity",
+                          "source",
+                          "message",
+                          "details",
+                          "createdAt"
                         ]
                       }
                     },

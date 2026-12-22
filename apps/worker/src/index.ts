@@ -1,6 +1,8 @@
 import { fromHono } from "chanfana";
 import { Hono } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
+import { BacktestReportEndpoint, BacktestRunsEndpoint } from "./endpoints/backtest";
+import { HardeningStatusEndpoint, IncidentsEndpoint } from "./endpoints/hardening";
 import {
   MarketTickersEndpoint,
   OverviewEndpoint,
@@ -20,6 +22,7 @@ import { onError } from "./middleware/error-handler";
 import { requestIdMiddleware } from "./middleware/request-id";
 import { runHealthProbe } from "./scheduler/cron";
 import { runDiscovery } from "./scheduler/discovery-cron";
+import { runHardeningMaintenance } from "./scheduler/hardening-cron";
 import { runMarketCollection } from "./scheduler/market-cron";
 import { runRiskEvaluation } from "./scheduler/risk-cron";
 import { runSignalShadow } from "./scheduler/signal-cron";
@@ -85,6 +88,14 @@ openapi.get("/api/v1/portfolio", PortfolioEndpoint);
 openapi.get("/api/v1/trades", TradesEndpoint);
 openapi.get("/api/v1/risk/evaluations", RiskEndpoint);
 
+// Backtesting 只读端点（v0.8.0）：回测报告与运行列表来自真实 D1。
+openapi.get("/api/v1/backtests", BacktestRunsEndpoint);
+openapi.get("/api/v1/backtests/:runId", BacktestReportEndpoint);
+
+// Hardening 只读端点（v0.9.0）：熔断/限流/安全暂停摘要与事件列表。
+openapi.get("/api/v1/hardening/status", HardeningStatusEndpoint);
+openapi.get("/api/v1/incidents", IncidentsEndpoint);
+
 /**
  * Worker 默认导出：同时提供 HTTP 与 Cron 入口。
  * Cron 仅做内部健康巡检并写 job_runs；waitUntil 保证异步写入不被提前终止。
@@ -105,6 +116,9 @@ export default {
     }
     if (controller.cron === "*/20 * * * *") {
       ctx.waitUntil(runSignalShadow(env.DB));
+    }
+    if (controller.cron === "7 * * * *") {
+      ctx.waitUntil(runHardeningMaintenance(env.DB));
     }
   },
 };

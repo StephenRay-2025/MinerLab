@@ -1,27 +1,29 @@
+import { healthReportSchema } from "@memelab/contracts";
 import { OpenAPIRoute } from "chanfana";
-import { z } from "zod";
 import { ok, okContent } from "../middleware/response";
+import { createHardeningService } from "../services/hardening-service";
 import type { HandleArgs } from "../types";
 
-/** 公开存活检查：仅返回最小信息，不泄露环境、绑定或内部状态。 */
+/**
+ * 公开健康检查（v0.9.0 扩展）：
+ * 保留 data.status 与 {ok,data,meta} 信封，新增 checkedAt / leaseOrPause / circuit 摘要。
+ * 只返回非敏感状态；D1 异常时降级为 degraded，不泄露错误细节或密钥。
+ */
 export class HealthEndpoint extends OpenAPIRoute<HandleArgs> {
   schema = {
     tags: ["System"],
-    summary: "Worker liveness probe",
+    summary: "Worker health probe with hardening summary",
     operationId: "getHealth",
     responses: {
       "200": {
-        description: "Worker is alive",
-        ...okContent(
-          z.object({
-            status: z.literal("ok"),
-          }),
-        ),
+        description: "Worker health status",
+        ...okContent(healthReportSchema),
       },
     },
   };
 
   async handle(c: HandleArgs[0]) {
-    return ok(c, { status: "ok" as const });
+    const report = await createHardeningService({ db: c.env.DB }).getHealthReport();
+    return ok(c, report);
   }
 }
