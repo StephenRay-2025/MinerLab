@@ -95,11 +95,12 @@
 
 ## 5. 进入 v1.0.0 Stable 前必须完成
 
-1. 替换生产占位配置（具体清单见本节附录及 `README.md`「部署前必做」）。
-2. 完成连续 7–30 天 Beta 观察并附原始证据（`docs/phases/v0.9.0/BETA_OBSERVATION.md`）。
-3. 评估并修复 v0.6.0 K03（SELL 持仓充足性校验）。
-4. 在真实生产 D1 完成一次远程备份恢复演练（`docs/operations/BACKUP_RESTORE.md`）。
-5. 更新过时的 `README.md`（当前仍停留在 v0.1.0 Foundation 与 15 项测试描述）。
+1. **决策 P1-4（部署阻塞）**：Workers Free 账户 Cron 触发器限额为 0，当前 6 个 Cron 在生产免费计划上无法运行；须在「升级 Workers Paid（另开 ADR、放宽成本红线）」与「外部免费调度器 + HTTP 触发端点」之间选择。
+2. **决策 P1-1（数据源策略）**：Cloudflare 边缘出口 IP 被 Binance/Bitget/Solana 公共 RPC 封锁、GeckoTerminal 429，仅 DEX Screener 串行可用；须确定是否引入付费 API 或接受空态（详见 `docs/phases/v0.9.0/BETA_PREFLIGHT.md` 第 6 节）。
+3. 替换生产占位配置（具体清单见本节附录及 `README.md`「部署前必做」）。
+4. 完成连续 7–30 天 Beta 观察并附原始证据（`docs/phases/v0.9.0/BETA_OBSERVATION.md`）。
+5. 评估并修复 v0.6.0 K03（SELL 持仓充足性校验）。
+6. 在真实生产 D1 完成一次远程备份恢复演练（`docs/operations/BACKUP_RESTORE.md`）。
 
 ## 附录：生产占位配置替换清单
 
