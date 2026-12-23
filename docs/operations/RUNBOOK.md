@@ -72,7 +72,19 @@
 - 本地日常快照：在迁移完成后导出 JSON 快照并异地保存；不要在版本发布前才首次演练。
 - 远程操作需所有者授权；恢复只做 `INSERT OR IGNORE`，不覆盖现有行。
 
-## 6. 告警与升级
+## 6. 外部调度器（GitHub Actions → Worker 触发端点）
+
+Workers Free 账户不允许 Cron 触发器（ADR-0009），生产任务由 GitHub Actions 定时调用 `POST /api/internal/trigger`。
+
+- **前置配置**：Worker Secret `TRIGGER_SECRET`（≥16 字符）；GitHub 仓库 `Secrets.MEMELAB_TRIGGER_SECRET` 同值、`Variables.MEMELAB_WORKER_URL` 为 Worker 根 URL。
+- **频率**：market 每 5 分钟、discovery 10 分钟、health 15 分钟、signal 20 分钟、risk 30 分钟、maintenance 每小时第 7 分钟。
+- **手动触发**：GitHub Actions 页 `Run workflow` 选择 task；或用签名 curl（见下）。
+- **签名口径**：`X-MemeLab-Timestamp`（Unix 秒）、`X-MemeLab-Nonce`（UUID）、`X-MemeLab-Signature` = hex HMAC-SHA256(`${timestamp}.POST./api/internal/trigger.${body}`)。
+- **响应**：202 `accepted=true` 表示已受理；202 `accepted=false,reason=HELD` 表示同类任务仍在运行；409 `DUPLICATE` 表示 nonce 重放；401 签名/时间戳错误；400 任务名非法。
+- **排障**：先看 Actions 运行日志（只含任务名与 HTTP 状态码），再查 `/api/v1/system/status` 的 `cron.lastRun` 与 `/api/v1/incidents`；绝不打印签名或密钥。
+- **回滚**：若升级 Workers Paid，恢复 `wrangler.jsonc` 的 `triggers.crons` 并停用 scheduler 工作流；`scheduled` handler 保留无需改动。
+
+## 7. 告警与升级
 
 | 级别 | 触发                                             | 动作                         |
 | ---- | ------------------------------------------------ | ---------------------------- |

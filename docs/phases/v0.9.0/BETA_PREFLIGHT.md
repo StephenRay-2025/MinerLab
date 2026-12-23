@@ -28,7 +28,7 @@
 | P1-3 | P1   | 可观测性  | 市场采集 `ALL_SOURCES_FAILED` 且 5 源全 `down` 后 `/health` 仍返回 `status:"ok"`                         | `/health` 仅汇总 Access/Circuit/D1，未检查近期 `job_runs` 失败率与 `source_status`                | 扩展 `getHealthReport` 与 `healthReportSchema`：统计最近 N 次任务失败与可用数据源数，连续失败或数据源全断时降级 `degraded`，只暴露计数                                              | 已修复（2026-12-22）            |
 | P2-1 | P2   | 可观测性  | 6 条失败调用 `duration_ms` 全为 `0`，但 Cron 整体耗时 150 秒                                             | `market-cron` 给 `collectTickers` 传入固定 `now: () => now`，导致 `finishedAt - startedAt` 恒为 0 | `collectTickers` 用独立墙钟 `Date.now()` 计量耗时，保留 `now()` 的时间语义以维持测试确定性                                                                                          | 已修复（2026-12-22）            |
 | P2-2 | P2   | 性能/成本 | 单轮市场采集 150396ms，且每 2 分钟重演                                                                   | 6 个目标串行重试、全断后无熔断抑制                                                                | 随 P1-2 全局熔断 + 安全暂停联动解决：暂停期间跳过采集、冷却后半开探针恢复，避免持续空转                                                                                             | 已修复（2026-12-22）            |
-| P1-4 | P1   | 部署阻塞  | 临时部署时 Worker 上传成功，但 6 个 Cron 均未注册：`[code: 10072] Workers Free limit of 0 cron triggers` | Workers Free 计划不允许任何 Cron 触发器，与当前架构及零新增成本红线冲突                           | 需所有者决策：A) 升级 Workers Paid（另开 ADR）；B) 外部免费调度器 + HTTP 触发端点；C) 接受无自动采集                                                                                | 待所有者决策（2026-12-23）      |
+| P1-4 | P1   | 部署阻塞  | 临时部署时 Worker 上传成功，但 6 个 Cron 均未注册：`[code: 10072] Workers Free limit of 0 cron triggers` | Workers Free 计划不允许任何 Cron 触发器，与当前架构及零新增成本红线冲突                           | 已按所有者选择实施方案 B：GitHub Actions cron + HMAC 签名触发端点（ADR-0009）；市场采集频率由 `*/2` 调整为 `*/5`                                                                    | 已修复（2026-12-23，见第 8 节） |
 
 ## 3. 无法在本地判定的 Beta 项
 
@@ -85,6 +85,17 @@
 
 ## 7. 后续顺序
 
-1. 先由所有者决策 P1-4（Cron 运行方式）与 P1-1（数据源策略），这属于架构/成本红线变更，需另开 ADR。
-2. 替换生产占位配置 → 远程迁移 → 生产部署 → 开始 7–30 天 Beta 观察。
+1. ~~先由所有者决策 P1-4（Cron 运行方式）~~ 已决策并实施（方案 B，见第 8 节）；P1-1 数据源策略仍待所有者决策。
+2. 替换生产占位配置 → 远程迁移 → 生产部署 → 在 GitHub 仓库配置 Secrets/Variables → 开始 7–30 天 Beta 观察。
 3. Beta 观察期间如出现外部故障，已有熔断/安全暂停与健康降级链路可自动保护。
+
+## 8. P1-4 修复：外部调度器（2026-12-23，ADR-0009）
+
+所有者选择方案 B：保留 Workers Free，改用 GitHub Actions cron 调用 Worker 的 HMAC 签名触发端点。
+
+- **新增端点**：`POST /api/internal/trigger`（不纳入 OpenAPI 文档、不受 Cloudflare Access 保护），`GET /api/internal/trigger/state`（运维查询）。签名内容 `${timestamp}.${method}.${path}.${rawBody}`，HMAC-SHA256 + 300 秒时间窗 + nonce 幂等（复用 `task_lease`），密钥通过 Wrangler Secret `TRIGGER_SECRET` 注入。
+- **任务白名单**：`market`/`discovery`/`risk`/`signal`/`health`/`maintenance`，映射现有 6 个任务函数并复用安全暂停守卫；返回 202 + `ctx.waitUntil` 后台执行，真实结果写 `job_runs`。
+- **调度工作流**：`.github/workflows/scheduler.yml`，6 条 `schedule` 规则 + `workflow_dispatch` 手动触发；密钥走 `Secrets.MEMELAB_TRIGGER_SECRET`，URL 走 `Variables.MEMELAB_WORKER_URL`；日志只输出任务名与状态码。因 GitHub Actions 最小可靠间隔 5 分钟，市场采集由 `*/2` 调整为 `*/5`。
+- **安全评估**：共享密钥不入代码/不入库、HMAC 定长比较防时序侧信道、时间戳防重放、nonce 幂等防重复执行、任务白名单防滥用、未知错误统一信封不泄露签名细节；原生 `scheduled` handler 保留作为回滚路径。
+- **验证**：新增 11 项测试（签名纯函数 5 + 端点集成 6），全仓 148 worker + 5 dashboard 用例通过；本地真实冒烟：合法签名 202 ACCEPTED、错误密钥 401、未知任务 400、串行重放 409 DUPLICATE。
+- **待配置**：生产部署前需在 GitHub 仓库设置 `MEMELAB_TRIGGER_SECRET` 与 `MEMELAB_WORKER_URL`，并在 Worker 设置 `TRIGGER_SECRET` Secret（≥16 字符）。

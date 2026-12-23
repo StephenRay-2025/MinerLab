@@ -55,6 +55,7 @@ pnpm build:dashboard       # 前端构建
 2. 将 `env.production.vars.ALLOWED_ORIGIN` 改为实际 Dashboard 域名，并配置 Dashboard 构建变量 `VITE_API_BASE_URL` 指向生产 Worker。
 3. 为生产配置 Cloudflare Access（转发 `Cf-Access-Authenticated-User-Email`），保持 `ACCESS_ENABLED=true`、`DOCS_PROTECTED_IN_PROD=true`、`DEV_AUTH_BYPASS=false`；同步 `APP_VERSION` 为当前 Tag。
 4. 远程迁移：`pnpm --filter @memelab/worker migrate:remote`；然后 `pnpm cf-typegen` 刷新生成类型。
+5. 配置外部调度器（ADR-0009）：Worker 设置 Secret `TRIGGER_SECRET`（≥16 字符）；GitHub 仓库设置 `Secrets.MEMELAB_TRIGGER_SECRET`（同值）与 `Variables.MEMELAB_WORKER_URL`（Worker 根 URL）。GitHub Actions `.github/workflows/scheduler.yml` 会以 HMAC 签名调用 `POST /api/internal/trigger` 触发 6 个任务；市场采集频率为 5 分钟（GitHub Actions 最小可靠间隔）。详见 `docs/operations/RUNBOOK.md`。
 
 ## 文档索引
 

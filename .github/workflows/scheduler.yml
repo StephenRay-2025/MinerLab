@@ -1,0 +1,116 @@
+name: Scheduler
+
+# 外部免费调度器（ADR-0009）：Workers Free 账户 Cron 限额为 0，
+# 由 GitHub Actions schedule 事件调用 Worker 的 HMAC 签名触发端点。
+# 所需仓库配置：
+#   Secrets.MEMELAB_TRIGGER_SECRET  — 与 Worker TRIGGER_SECRET 相同的共享密钥（>=16 字符）
+#   Variables.MEMELAB_WORKER_URL    — Worker 根 URL（如 https://memelab-worker.<account>.workers.dev）
+# 注意：GitHub Actions cron 最小可靠间隔为 5 分钟，市场采集由原 */2 调整为 */5。
+
+on:
+  schedule:
+    - cron: "*/5 * * * *" # market
+    - cron: "*/10 * * * *" # discovery
+    - cron: "*/15 * * * *" # health
+    - cron: "*/20 * * * *" # signal
+    - cron: "*/30 * * * *" # risk
+    - cron: "7 * * * *" # maintenance（每小时第 7 分钟）
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Manual task to trigger"
+        required: true
+        type: choice
+        options:
+          - market
+          - discovery
+          - risk
+          - signal
+          - health
+          - maintenance
+
+permissions:
+  contents: read
+
+concurrency:
+  group: memelab-scheduler
+  cancel-in-progress: false
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Resolve task from schedule
+        id: resolve
+        env:
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
+          INPUT_TASK: ${{ inputs.task }}
+        run: |
+          set -euo pipefail
+          case "$EVENT_SCHEDULE" in
+            "*/5 * * * *") TASK=market ;;
+            "*/10 * * * *") TASK=discovery ;;
+            "*/15 * * * *") TASK=health ;;
+            "*/20 * * * *") TASK=signal ;;
+            "*/30 * * * *") TASK=risk ;;
+            "7 * * * *") TASK=maintenance ;;
+            "") TASK="$INPUT_TASK" ;;
+            *) echo "::error::Unmapped schedule: $EVENT_SCHEDULE"; exit 1 ;;
+          esac
+          echo "task=$TASK" >> "$GITHUB_OUTPUT"
+          echo "Triggering task: $TASK"
+
+      - name: Call signed Worker trigger endpoint
+        env:
+          WORKER_URL: ${{ vars.MEMELAB_WORKER_URL }}
+          TRIGGER_SECRET: ${{ secrets.MEMELAB_TRIGGER_SECRET }}
+          TASK: ${{ steps.resolve.outputs.task }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          set -euo pipefail
+          if [ -z "${WORKER_URL:-}" ] || [ -z "${TRIGGER_SECRET:-}" ]; then
+            echo "::error::MEMELAB_WORKER_URL / MEMELAB_TRIGGER_SECRET not configured"
+            exit 1
+          fi
+          node - <<'NODE'
+          const crypto = require("node:crypto");
+
+          const url = `${process.env.WORKER_URL.replace(/\/$/, "")}/api/internal/trigger`;
+          const task = process.env.TASK;
+          const schedule = process.env.SCHEDULE || "";
+          const secret = process.env.TRIGGER_SECRET;
+          const timestamp = Math.floor(Date.now() / 1000).toString();
+          const nonce = crypto.randomUUID();
+          const body = JSON.stringify(schedule ? { task, schedule } : { task });
+
+          const signingString = `${timestamp}.POST./api/internal/trigger.${body}`;
+          const signature = crypto
+            .createHmac("sha256", secret)
+            .update(signingString)
+            .digest("hex");
+
+          fetch(url, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-MemeLab-Timestamp": timestamp,
+              "X-MemeLab-Nonce": nonce,
+              "X-MemeLab-Signature": signature,
+            },
+            body,
+          })
+            .then(async (res) => {
+              const text = await res.text();
+              // 只输出状态码与任务名，绝不打印签名/密钥/完整请求体。
+              console.log(`trigger task=${task} status=${res.status}`);
+              if (!res.ok) {
+                console.error(`trigger failed: ${text.slice(0, 200)}`);
+                process.exitCode = 1;
+              }
+            })
+            .catch((err) => {
+              console.error(`trigger network error: ${err.name}`);
+              process.exitCode = 1;
+            });
+          NODE

@@ -24,6 +24,8 @@ export default defineConfig({
           ACCESS_ENABLED: "false",
           DEV_AUTH_BYPASS: "true",
           DOCS_PROTECTED_IN_PROD: "false",
+          // 触发端点测试密钥（仅测试环境，非生产密钥）。
+          TRIGGER_SECRET: "test-trigger-secret-0123456789",
         },
       },
     }),

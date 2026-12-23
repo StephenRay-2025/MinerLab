@@ -1,7 +1,11 @@
 import type { Context } from "hono";
+import type { z } from "zod";
+import type { triggerBodySchema } from "./trigger/route";
 
 export type Variables = {
   requestId: string;
+  triggerBody: z.infer<typeof triggerBodySchema>;
+  triggerNonce: string;
 };
 
 export type AppEnv = {

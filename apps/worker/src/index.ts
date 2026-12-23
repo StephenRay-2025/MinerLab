@@ -14,6 +14,7 @@ import {
   TradesEndpoint,
 } from "./endpoints/dashboard";
 import { HealthEndpoint } from "./endpoints/health";
+import { getTriggerLeaseState, handleTrigger, requireTriggerSignature } from "./trigger/route";
 import { SourcesEndpoint } from "./endpoints/sources";
 import { SystemInfoEndpoint, SystemStatusEndpoint } from "./endpoints/system";
 import { requireDocsAccess, requireManagementAuth } from "./middleware/auth";
@@ -46,6 +47,11 @@ for (const path of ["/", "/openapi.json", "/openapi.yaml"]) {
 // 管理 API 保护：chanfana 2.8.3 的 get() 不支持「中间件 + 端点」链式，
 // 因此在底层 Hono app 上按路径挂载鉴权中间件。
 app.use("/api/v1/*", requireManagementAuth);
+
+// 外部调度器触发端点（ADR-0009）：独立于 Cloudflare Access，使用 HMAC 签名鉴权。
+// 不纳入 OpenAPI 文档，避免暴露内部调度入口。
+app.post("/api/internal/trigger", requireTriggerSignature, handleTrigger);
+app.get("/api/internal/trigger/state", requireTriggerSignature, getTriggerLeaseState);
 
 // 未匹配路由也返回统一错误信封。
 app.notFound((c) =>
