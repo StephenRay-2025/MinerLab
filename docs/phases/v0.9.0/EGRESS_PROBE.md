@@ -2,7 +2,8 @@
 
 - 日期：2026-12-23
 - 目的：验证 GitHub Actions runner 出口 IP 能否访问被 Cloudflare 边缘封锁的上游 API，以决定是否实施 ADR-0009 的「Actions 采集 + HMAC 回推」策略 C。
-- 状态：**待项目所有者在自己的 GitHub 仓库执行**（本次自动化受限于 GitHub 集成权限，见下）。
+- 状态：**已内建为 `.github/workflows/scheduler.yml` 的 `egress-probe` 手动触发项**，可在 Actions 页随时运行；因 GitHub 连接器只读、本地无 `gh` CLI / token，本次自动化未能代跑，须由所有者在自有 GitHub 仓库触发一次。
+- 策略 C 已落地（ADR-0010）：即使不预先探测，运行时也会通过 `kind="ticker"` / `kind="failure"` 回推如实反映各源状态；`egress-probe` 用于确认是否值得继续保留采集或转策略 D。
 
 ## 为什么本次未能自动实测
 
@@ -10,45 +11,11 @@
 - GitHub MCP 集成调用 `POST /user/repos` 返回 `403 Resource not accessible by integration`，无法创建临时私有探测仓库。
 - 因此不在用户的现有个人仓库（`Auto-Pyramids`、`Portfolio`）写入临时工作流，避免未经授权的外部写操作。
 
-## 一键探测步骤
+## 一键探测步骤（已内建）
 
-在任何你有写权限的 GitHub 仓库（可新建临时私有仓库）创建 `.github/workflows/egress-probe.yml`，提交后到 Actions 页手动运行 `Egress probe`，查看日志：
+在接入了 `.github/workflows/scheduler.yml` 的仓库中，到 Actions 页选择 `Scheduler` → `Run workflow` → `task = egress-probe`，即可运行 `pnpm --filter @memelab/worker egress:probe`。该脚本复用与生产采集完全相同的 Provider 解析逻辑与 `EGRESS_COLLECTION_TARGETS`，串行输出每个源的状态码与耗时，不回推、不写库。
 
-```yaml
-name: Egress probe
-on: workflow_dispatch
-jobs:
-  probe:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Probe upstream APIs
-        run: |
-          node - <<'NODE'
-          const cases = [
-            ["binance", "https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT"],
-            ["bitget", "https://api.bitget.com/api/v2/spot/market/tickers?symbol=BTCUSDT"],
-            ["dex_screener", "https://api.dexscreener.com/latest/dex/tokens/So11111111111111111111111111111111111111112"],
-            ["geckoterminal", "https://api.geckoterminal.com/api/v2/networks/solana/pools?sort=h24_volume_usd_desc&page=1"],
-            ["solana_rpc", "https://api.mainnet-beta.solana.com", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getTokenSupply",
-                params: ["So11111111111111111111111111111111111111112"] })
-            }]
-          ];
-          (async () => {
-            for (const [name, url, init] of cases) {
-              try {
-                const r = await fetch(url, init);
-                const t = await r.text();
-                console.log(`${name.padEnd(16)} ${r.status} ${t.slice(0, 120).replace(/\n/g, " ")}`);
-              } catch (err) {
-                console.log(`${name.padEnd(16)} FETCH_ERROR ${err.message}`);
-              }
-            }
-          })();
-          NODE
-```
+若要在未接入调度工作流的临时仓库单独探测，可新建 `.github/workflows/egress-probe.yml` 并用 `on: workflow_dispatch` 运行 `pnpm --filter @memelab/worker egress:probe`。
 
 ## 判读标准
 

@@ -1,4 +1,8 @@
-import { activeCollectionTargets, blockedSources } from "../providers/availability";
+import {
+  activeCollectionTargets,
+  blockedSources,
+  EGRESS_COLLECTION_ENABLED,
+} from "../providers/availability";
 import { markBlockedSources } from "../repositories/market-data";
 import type { CollectionTarget } from "../services/market-collector";
 import { collectTickers } from "../services/market-collector";
@@ -121,11 +125,14 @@ export async function runMarketCollection(
       return;
     }
 
-    // 策略 A：把边缘不可用的源如实标为 down，不伪造连接状态。
-    try {
-      await markBlockedSources(db, blockedSources(), startedAt);
-    } catch {
-      // 状态同步失败不阻断采集；下一轮重试。
+    // 策略 A（回退模式）：把边缘不可用的源如实标为 down。
+    // 策略 C 启用时由 Actions 回推决定这些源的状态，避免状态抖动。
+    if (!EGRESS_COLLECTION_ENABLED) {
+      try {
+        await markBlockedSources(db, blockedSources(), startedAt);
+      } catch {
+        // 状态同步失败不阻断采集；下一轮重试。
+      }
     }
 
     const allowedTargets: CollectionTarget[] = [];

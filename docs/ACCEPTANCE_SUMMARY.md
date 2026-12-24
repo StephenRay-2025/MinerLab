@@ -96,7 +96,7 @@
 ## 5. 进入 v1.0.0 Stable 前必须完成
 
 1. ~~**决策 P1-4（部署阻塞）**~~ 已按所有者选择实施方案 B（ADR-0009）：GitHub Actions cron + HMAC 签名触发端点替代 Workers 原生 Cron，守住零新增付费成本红线；生产部署前须配置 `TRIGGER_SECRET` 与 GitHub Secrets/Variables。
-2. **决策 P1-1（数据源策略）**：Cloudflare 边缘出口 IP 被 Binance/Bitget/Solana 公共 RPC 封锁、GeckoTerminal 429，仅 DEX Screener 串行可用；须确定是否引入付费 API 或接受空态（详见 `docs/phases/v0.9.0/BETA_PREFLIGHT.md` 第 6 节）。
+2. **P1-1（数据源策略）**：策略 A 已落地（收敛到边缘可用的 DEX Screener），策略 C 已落地（ADR-0010：Actions 出口采集 + HMAC 回推，运行时如实降级）；须在自有 GitHub 仓库运行 `egress-probe` 确认 Actions 出口可达性，若仍全 403 再决定是否另开 ADR 转付费 API（详见 `docs/phases/v0.9.0/BETA_PREFLIGHT.md` 第 9 节）。
 3. 替换生产占位配置（具体清单见本节附录及 `README.md`「部署前必做」）。
 4. 完成连续 7–30 天 Beta 观察并附原始证据（`docs/phases/v0.9.0/BETA_OBSERVATION.md`）。
 5. 评估并修复 v0.6.0 K03（SELL 持仓充足性校验）。

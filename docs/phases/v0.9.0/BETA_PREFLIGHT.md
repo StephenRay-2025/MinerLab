@@ -120,6 +120,14 @@
 - `scheduler/market-cron.ts`：`DEFAULT_TARGETS` 收敛为单一 DEX Screener 目标；每轮采集前同步不可用源状态；配合 5 分钟 GitHub Actions 调度与已有熔断/安全暂停链路。
 - 验证：新增 3 项测试（单测 2 + 真实 D1 集成 1），集成测试断言 `fetchMock` 仅调用 1 次、4 源 `down` 且错误码正确、`job_runs` `targets=1`；全仓 151 worker + 5 dashboard 用例通过。本地签名触发冒烟确认 `provider_call_log` 仅 1 条、`targets=1`，4 个封锁源如实标 `down`（本地代理波动导致 DEX Screener 本轮 `REQUEST_TIMEOUT`，边缘 5/5 200 的证据不受影响）。
 
-### 策略 C 前提：待所有者验证
+### 策略 C：已落地（2026-12-24，ADR-0010）
 
-GitHub Actions 出口 IP 未能在本环境自动实测：本地无 `gh` CLI / `GITHUB_TOKEN`，且 GitHub MCP 集成创建临时仓库返回 `403 Resource not accessible by integration`。为避免未经授权修改用户现有个人仓库，未提供自动探测。可直接复制 `docs/phases/v0.9.0/EGRESS_PROBE.md` 中的一次性 workflow 在自有 GitHub 仓库运行，按判读标准决定实施策略 C 还是转 A + B。
+GitHub Actions 出口 IP 未能在本环境自动实测（本地无 `gh` CLI / `GITHUB_TOKEN`，GitHub MCP 集成只读：创建仓库与分支均返回 `403 Resource not accessible by integration`）。因此策略 C 按「不依赖预先探测结果」设计并落地：
+
+- **摄入端点** `POST /api/internal/ingest`：复用 ADR-0009 的 HMAC 签名、时间窗与 nonce 幂等；`kind="ticker"` 写统一行情并标 healthy，`kind="failure"` 不写行情、如实标 down + 稳定错误码。
+- **出口采集脚本** `apps/worker/scripts/egress-collector.ts`：复用 Provider 解析与 `EGRESS_COLLECTION_TARGETS`，串行采集并签名回推；`--probe` 模式只输出状态码。
+- **调度集成**：`.github/workflows/scheduler.yml` 的 `market` 任务先跑 `egress:collect` 再触发 Worker；新增 `egress-probe` 手动触发项，供所有者在 Actions 页随时获取出口可达性矩阵（见 `EGRESS_PROBE.md`）。
+- **策略开关**：`EGRESS_COLLECTION_ENABLED = true` 时 Worker 不覆盖被封源状态，避免与回推抖动；改 `false` 即回退策略 A。
+- **验证**：新增 5 项测试（摄入端点集成 4 + 可用性单测扩展 1），全仓 156 worker + 5 dashboard 用例通过；真实 Worker 冒烟：签名回推 ticker 后 binance 变 healthy 且行情落库，回推 failure 后 solana_rpc 标 down + `UPSTREAM_IP_BLOCKED`。
+
+**待所有者操作**：在自有 GitHub 仓库配置 `MEMELAB_TRIGGER_SECRET` / `MEMELAB_WORKER_URL` 并运行 `egress-probe`；若出口仍全 403，则按判读标准转策略 D（付费 API，需另开 ADR）。

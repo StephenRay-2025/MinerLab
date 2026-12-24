@@ -1,0 +1,145 @@
+import { env, SELF } from "cloudflare:test";
+import { beforeEach, describe, expect, it } from "vitest";
+import { buildSigningString, computeHmacSha256 } from "../../src/trigger/signature";
+
+const SECRET = "test-trigger-secret-0123456789";
+const PATH = "/api/internal/ingest";
+const BASE = "http://local.test";
+
+async function signedIngest(body: string, nonce = crypto.randomUUID()) {
+  const timestamp = Math.floor(Date.now() / 1000).toString();
+  const signature = await computeHmacSha256(
+    SECRET,
+    buildSigningString(Number(timestamp), "POST", PATH, body),
+  );
+  return SELF.fetch(`${BASE}${PATH}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-MemeLab-Timestamp": timestamp,
+      "X-MemeLab-Nonce": nonce,
+      "X-MemeLab-Signature": signature,
+    },
+    body,
+  });
+}
+
+const ticker = {
+  symbol: "BTC/USDT",
+  source: "binance",
+  timestamp: 1_800_000_000_000,
+  open: null,
+  high: null,
+  low: null,
+  close: 60000,
+  last: 60000,
+  volume: 1000,
+  quoteVolume: 60_000_000,
+  bid: 59999,
+  ask: 60001,
+  quality: "fresh",
+  raw: null,
+};
+
+describe("signed ingest endpoint (ADR-0010)", () => {
+  beforeEach(async () => {
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM task_lease"),
+      env.DB.prepare("DELETE FROM provider_call_log"),
+      env.DB.prepare("DELETE FROM market_ticker"),
+      env.DB.prepare(
+        "UPDATE source_status SET status = 'not_configured', last_checked_at = NULL, last_success_at = NULL, last_error_code = NULL",
+      ),
+    ]);
+  });
+
+  it("persists a signed ticker and upgrades source health", async () => {
+    const body = JSON.stringify({
+      kind: "ticker",
+      source: "binance",
+      symbol: "BTC/USDT",
+      observedAt: 1_800_000_000_000,
+      cost: 1,
+      durationMs: 120,
+      ticker,
+      errorCode: null,
+    });
+    const res = await signedIngest(body);
+    expect(res.status).toBe(200);
+    const parsed = (await res.json()) as { data: { accepted: boolean } };
+    expect(parsed.data.accepted).toBe(true);
+
+    const source = await env.DB.prepare(
+      "SELECT status, last_error_code FROM source_status WHERE source_id = 'binance'",
+    ).first<Record<string, unknown>>();
+    expect(source).toMatchObject({ status: "healthy", last_error_code: null });
+
+    const call = await env.DB.prepare(
+      "SELECT status, duration_ms FROM provider_call_log WHERE source = 'binance' ORDER BY observed_at DESC LIMIT 1",
+    ).first<Record<string, unknown>>();
+    expect(call).toMatchObject({ status: "success", duration_ms: 120 });
+
+    const stored = await env.DB.prepare(
+      "SELECT last FROM market_ticker WHERE source = 'binance' ORDER BY observed_at DESC LIMIT 1",
+    ).first<Record<string, unknown>>();
+    expect(Number(stored?.last)).toBe(60000);
+  });
+
+  it("records a failure report honestly without fabricating a ticker", async () => {
+    const body = JSON.stringify({
+      kind: "failure",
+      source: "bitget",
+      symbol: "BTC/USDT",
+      observedAt: 1_800_000_000_000,
+      cost: 1,
+      durationMs: 3000,
+      ticker: null,
+      errorCode: "UPSTREAM_IP_BLOCKED",
+    });
+    const res = await signedIngest(body);
+    expect(res.status).toBe(200);
+
+    const source = await env.DB.prepare(
+      "SELECT status, last_error_code, last_success_at FROM source_status WHERE source_id = 'bitget'",
+    ).first<Record<string, unknown>>();
+    expect(source).toMatchObject({ status: "down", last_error_code: "UPSTREAM_IP_BLOCKED" });
+    expect(source?.last_success_at).toBeNull();
+
+    const tickers = await env.DB.prepare(
+      "SELECT COUNT(*) AS total FROM market_ticker WHERE source = 'bitget'",
+    ).first<Record<string, unknown>>();
+    expect(Number(tickers?.total)).toBe(0);
+  });
+
+  it("rejects replayed nonce with 409 DUPLICATE", async () => {
+    const body = JSON.stringify({
+      kind: "failure",
+      source: "solana_rpc",
+      symbol: "SOL",
+      observedAt: 1_800_000_000_000,
+      cost: 1,
+      durationMs: 10,
+      ticker: null,
+      errorCode: "UPSTREAM_IP_BLOCKED",
+    });
+    const nonce = `ingest-nonce-${crypto.randomUUID()}`;
+    expect((await signedIngest(body, nonce)).status).toBe(200);
+    const replay = await signedIngest(body, nonce);
+    expect(replay.status).toBe(409);
+    const parsed = (await replay.json()) as { data: { reason: string } };
+    expect(parsed.data.reason).toBe("DUPLICATE");
+  });
+
+  it("rejects source mismatch and malformed payloads", async () => {
+    const mismatch = JSON.stringify({
+      kind: "ticker",
+      source: "binance",
+      symbol: "BTC/USDT",
+      observedAt: 1_800_000_000_000,
+      ticker: { ...ticker, source: "bitget" },
+      errorCode: null,
+    });
+    expect((await signedIngest(mismatch)).status).toBe(400);
+    expect((await signedIngest("not-json")).status).toBe(400);
+  });
+});

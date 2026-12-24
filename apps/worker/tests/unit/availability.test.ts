@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   ACTIVE_COLLECTION_TARGETS,
+  EGRESS_COLLECTION_ENABLED,
   SOURCE_AVAILABILITY,
   activeCollectionTargets,
   blockedSources,
+  egressCollectionTargets,
 } from "../../src/providers/availability";
 import { DEFAULT_TARGETS } from "../../src/scheduler/market-cron";
 
@@ -36,5 +38,24 @@ describe("strategy A edge availability policy", () => {
         .sort(),
     ).toEqual(["binance", "bitget", "solana_rpc"]);
     expect(SOURCE_AVAILABILITY).toHaveLength(5);
+    expect(EGRESS_COLLECTION_ENABLED).toBe(true);
+  });
+
+  it("routes the four blocked sources to GitHub Actions egress collection", () => {
+    const targets = egressCollectionTargets();
+    expect(targets.map((t) => t.source).sort()).toEqual([
+      "binance",
+      "binance",
+      "bitget",
+      "geckoterminal",
+      "solana_rpc",
+    ]);
+    expect(
+      blockedSources()
+        .map((b) => b.source)
+        .sort(),
+    ).toEqual([...new Set(targets.map((t) => t.source))].sort());
+    targets[0].symbol = "MUTATED";
+    expect(egressCollectionTargets()[0].symbol).not.toBe("MUTATED");
   });
 });

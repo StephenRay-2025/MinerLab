@@ -81,7 +81,9 @@ Workers Free 账户不允许 Cron 触发器（ADR-0009），生产任务由 GitH
 - **手动触发**：GitHub Actions 页 `Run workflow` 选择 task；或用签名 curl（见下）。
 - **签名口径**：`X-MemeLab-Timestamp`（Unix 秒）、`X-MemeLab-Nonce`（UUID）、`X-MemeLab-Signature` = hex HMAC-SHA256(`${timestamp}.POST./api/internal/trigger.${body}`)。
 - **响应**：202 `accepted=true` 表示已受理；202 `accepted=false,reason=HELD` 表示同类任务仍在运行；409 `DUPLICATE` 表示 nonce 重放；401 签名/时间戳错误；400 任务名非法。
-- **排障**：先看 Actions 运行日志（只含任务名与 HTTP 状态码），再查 `/api/v1/system/status` 的 `cron.lastRun` 与 `/api/v1/incidents`；绝不打印签名或密钥。
+- **出口采集与回推（ADR-0010）**：`market` 任务先在 Actions 出口运行 `pnpm --filter @memelab/worker egress:collect`，复用 Provider 解析采集被 Cloudflare 边缘封锁的源并签名回推 `POST /api/internal/ingest`；`kind="ticker"` 写行情与 healthy，`kind="failure"` 如实标 down + 稳定错误码。手动运行 Actions 的 `egress-probe` 可只打印各源状态码、不写库。
+- **策略回退**：`apps/worker/src/providers/availability.ts` 的 `EGRESS_COLLECTION_ENABLED=false` 可切回策略 A（Worker 仅采 DEX Screener，其余如实标 down）。
+- **排障**：先看 Actions 运行日志（只含任务名、源与 HTTP 状态码），再查 `/api/v1/system/status`、`/api/v1/sources` 与 `/api/v1/incidents`；绝不打印签名或密钥。
 - **回滚**：若升级 Workers Paid，恢复 `wrangler.jsonc` 的 `triggers.crons` 并停用 scheduler 工作流；`scheduled` handler 保留无需改动。
 
 ## 7. 告警与升级

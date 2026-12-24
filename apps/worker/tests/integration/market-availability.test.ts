@@ -1,5 +1,7 @@
 import { env } from "cloudflare:test";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { markBlockedSources } from "../../src/repositories/market-data";
+import { blockedSources } from "../../src/providers/availability";
 import { runMarketCollection } from "../../src/scheduler/market-cron";
 
 const NOW = Date.now();
@@ -39,11 +41,11 @@ describe("strategy A market collection (real D1)", () => {
     ]);
   });
 
-  it("collects only DEX Screener and marks blocked sources down honestly", async () => {
+  it("collects only DEX Screener on Worker and leaves egress sources to Actions", async () => {
     const fetchMock = vi.fn(async () => dexScreenerResponse());
     await runMarketCollection(env.DB, fetchMock, NOW);
 
-    // 只调用一次（收敛到单一可用源，不再对 4 个被封源发请求）。
+    // 只调用一次（Worker 只承担边缘可用的 DEX Screener）。
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const calls = await env.DB.prepare(
       "SELECT source, status FROM provider_call_log ORDER BY observed_at DESC",
@@ -56,6 +58,28 @@ describe("strategy A market collection (real D1)", () => {
     ).all<Record<string, unknown>>();
     const byId = new Map(sources.results?.map((r) => [String(r.source_id), r]));
     expect(byId.get("dex_screener")).toMatchObject({ status: "healthy", last_error_code: null });
+    // 策略 C 下 Worker 不覆盖由 Actions 回推决定的源状态。
+    for (const id of ["binance", "bitget", "geckoterminal", "solana_rpc"]) {
+      expect(byId.get(id)).toMatchObject({ status: "not_configured", last_error_code: null });
+    }
+
+    const job = await env.DB.prepare(
+      "SELECT status, error_code, metadata_json FROM job_runs ORDER BY started_at DESC LIMIT 1",
+    ).first<Record<string, unknown>>();
+    expect(job?.status).toBe("success");
+    expect(JSON.parse(String(job?.metadata_json))).toMatchObject({
+      succeeded: 1,
+      failed: 0,
+      targets: 1,
+    });
+  });
+
+  it("honestly marks blocked sources down in strategy A fallback mode", async () => {
+    await markBlockedSources(env.DB, blockedSources(), NOW);
+    const sources = await env.DB.prepare(
+      "SELECT source_id, status, last_error_code, last_success_at FROM source_status ORDER BY source_id",
+    ).all<Record<string, unknown>>();
+    const byId = new Map(sources.results?.map((r) => [String(r.source_id), r]));
     for (const id of ["binance", "bitget", "solana_rpc"]) {
       expect(byId.get(id)).toMatchObject({
         status: "down",
@@ -66,16 +90,6 @@ describe("strategy A market collection (real D1)", () => {
     expect(byId.get("geckoterminal")).toMatchObject({
       status: "down",
       last_error_code: "UPSTREAM_RATE_LIMIT",
-    });
-
-    const job = await env.DB.prepare(
-      "SELECT status, error_code, metadata_json FROM job_runs ORDER BY started_at DESC LIMIT 1",
-    ).first<Record<string, unknown>>();
-    expect(job?.status).toBe("success");
-    expect(JSON.parse(String(job?.metadata_json))).toMatchObject({
-      succeeded: 1,
-      failed: 0,
-      targets: 1,
     });
   });
 });

@@ -12,6 +12,7 @@
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "0.21.3",
     "@types/node": "24.10.1",
+    "tsx": "4.23.16",
     "typescript": "5.9.3",
     "vitest": "4.1.10",
     "wrangler": "4.136.1"
@@ -23,6 +24,8 @@
     "migrate:remote": "wrangler d1 migrations apply DB --remote",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "schema": "chanfana -o openapi.json",
-    "test": "wrangler deploy --dry-run --env=\"\" && vitest run --config tests/vitest.config.mts"
+    "test": "wrangler deploy --dry-run --env=\"\" && vitest run --config tests/vitest.config.mts",
+    "egress:collect": "tsx scripts/egress-collector.ts",
+    "egress:probe": "tsx scripts/egress-collector.ts --probe"
   }
 }

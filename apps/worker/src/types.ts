@@ -1,10 +1,9 @@
 import type { Context } from "hono";
-import type { z } from "zod";
-import type { triggerBodySchema } from "./trigger/route";
 
 export type Variables = {
   requestId: string;
-  triggerBody: z.infer<typeof triggerBodySchema>;
+  /** 已验签的原始请求体，由各 handler 按自身契约解析。 */
+  triggerRawBody: string;
   triggerNonce: string;
 };
 

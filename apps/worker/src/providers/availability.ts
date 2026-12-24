@@ -52,10 +52,31 @@ export const SOURCE_AVAILABILITY: readonly SourceAvailability[] = [
   },
 ];
 
-/** 策略 A 唯一启用的采集目标：串行、低频（5 分钟一次，由 GitHub Actions 调度）。 */
+/**
+ * 策略 C（2026-12-24，ADR-0010）：被封源改由 GitHub Actions 独立出口采集，
+ * 通过 POST /api/internal/ingest 签名回推；Worker 只承担边缘可用的 DEX Screener。
+ * 设为 true 时 Worker 不再覆盖被封源状态，避免与 Actions 回推产生状态抖动。
+ * 回退策略 A：改为 false（恢复每轮标记 blocked 源为 down）。
+ */
+export const EGRESS_COLLECTION_ENABLED = true;
+
+/** 策略 A 唯一启用的 Worker 采集目标：串行、低频（5 分钟一次，由 GitHub Actions 调度）。 */
 export const ACTIVE_COLLECTION_TARGETS: readonly CollectionTarget[] = [
   { source: "dex_screener", symbol: "SOL" },
 ];
+
+/** 由 GitHub Actions 出口采集的目标（Worker 直连被封或受限的源）。 */
+export const EGRESS_COLLECTION_TARGETS: readonly CollectionTarget[] = [
+  { source: "binance", symbol: "BTC/USDT" },
+  { source: "binance", symbol: "ETH/USDT" },
+  { source: "bitget", symbol: "BTC/USDT" },
+  { source: "geckoterminal", symbol: "SOL" },
+  { source: "solana_rpc", symbol: "So11111111111111111111111111111111111111112" },
+];
+
+export function egressCollectionTargets(): CollectionTarget[] {
+  return EGRESS_COLLECTION_TARGETS.map((target) => ({ ...target }));
+}
 
 export function activeCollectionTargets(): CollectionTarget[] {
   return ACTIVE_COLLECTION_TARGETS.map((target) => ({ ...target }));

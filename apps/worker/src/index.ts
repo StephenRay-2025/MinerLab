@@ -14,6 +14,7 @@ import {
   TradesEndpoint,
 } from "./endpoints/dashboard";
 import { HealthEndpoint } from "./endpoints/health";
+import { handleIngest } from "./trigger/ingest";
 import { getTriggerLeaseState, handleTrigger, requireTriggerSignature } from "./trigger/route";
 import { SourcesEndpoint } from "./endpoints/sources";
 import { SystemInfoEndpoint, SystemStatusEndpoint } from "./endpoints/system";
@@ -52,6 +53,8 @@ app.use("/api/v1/*", requireManagementAuth);
 // 不纳入 OpenAPI 文档，避免暴露内部调度入口。
 app.post("/api/internal/trigger", requireTriggerSignature, handleTrigger);
 app.get("/api/internal/trigger/state", requireTriggerSignature, getTriggerLeaseState);
+// 策略 C：GitHub Actions 出口采集结果回推（ADR-0010）。
+app.post("/api/internal/ingest", requireTriggerSignature, handleIngest);
 
 // 未匹配路由也返回统一错误信封。
 app.notFound((c) =>

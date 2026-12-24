@@ -69,25 +69,23 @@ export const requireTriggerSignature = createMiddleware<AppEnv>(async (c, next) 
     throw new HTTPException(401, { message: "Invalid trigger signature" });
   }
 
-  // 签名校验通过后才解析 JSON，避免把不可信 body 交给 Zod 前产生副作用。
-  let parsed: z.infer<typeof triggerBodySchema>;
-  try {
-    parsed = triggerBodySchema.parse(JSON.parse(rawBody));
-  } catch {
-    throw new HTTPException(400, { message: "Invalid trigger payload" });
-  }
-  if (!isTriggerTask(parsed.task)) {
-    throw new HTTPException(400, { message: "Unknown trigger task" });
-  }
-
-  c.set("triggerBody", parsed);
+  c.set("triggerRawBody", rawBody);
   c.set("triggerNonce", headers.nonce);
   await next();
 });
 
 /** 触发端点：先拿租约（nonce 幂等），再后台执行任务并返回 202。 */
 export async function handleTrigger(c: AppContext): Promise<Response> {
-  const body = c.get("triggerBody") as z.infer<typeof triggerBodySchema>;
+  let parsed: z.infer<typeof triggerBodySchema>;
+  try {
+    parsed = triggerBodySchema.parse(JSON.parse(c.get("triggerRawBody")));
+  } catch {
+    throw new HTTPException(400, { message: "Invalid trigger payload" });
+  }
+  if (!isTriggerTask(parsed.task)) {
+    throw new HTTPException(400, { message: "Unknown trigger task" });
+  }
+  const body = parsed;
   const nonce = c.get("triggerNonce") as string;
   const requestId = getRequestId(c);
   const task = body.task as TriggerTask;
