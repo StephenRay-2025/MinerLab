@@ -113,6 +113,13 @@
 
 结论：DEX Screener 在边缘串行低频下稳定可用，策略 A（收敛到可用源 + 其余如实 `down`）可作为即时兜底；GeckoTerminal 在零成本红线内不可用。
 
+### 策略 A 已落地到代码（2026-12-24）
+
+- `src/providers/availability.ts`：集中声明 5 个源的边缘可用性、稳定错误码与实测证据；`ACTIVE_COLLECTION_TARGETS` 仅含 `dex_screener/SOL`，`blockedSources()` 返回其余 4 个源。策略 C 实测通过后只需改此表，无需动业务逻辑。
+- `repositories/market-data.ts` `markBlockedSources()`：把 4 个不可用源如实写为 `down` + `UPSTREAM_IP_BLOCKED`（3 个）或 `UPSTREAM_RATE_LIMIT`（1 个），不更新 `last_success_at`，不伪造连接状态。
+- `scheduler/market-cron.ts`：`DEFAULT_TARGETS` 收敛为单一 DEX Screener 目标；每轮采集前同步不可用源状态；配合 5 分钟 GitHub Actions 调度与已有熔断/安全暂停链路。
+- 验证：新增 3 项测试（单测 2 + 真实 D1 集成 1），集成测试断言 `fetchMock` 仅调用 1 次、4 源 `down` 且错误码正确、`job_runs` `targets=1`；全仓 151 worker + 5 dashboard 用例通过。本地签名触发冒烟确认 `provider_call_log` 仅 1 条、`targets=1`，4 个封锁源如实标 `down`（本地代理波动导致 DEX Screener 本轮 `REQUEST_TIMEOUT`，边缘 5/5 200 的证据不受影响）。
+
 ### 策略 C 前提：待所有者验证
 
 GitHub Actions 出口 IP 未能在本环境自动实测：本地无 `gh` CLI / `GITHUB_TOKEN`，且 GitHub MCP 集成创建临时仓库返回 `403 Resource not accessible by integration`。为避免未经授权修改用户现有个人仓库，未提供自动探测。可直接复制 `docs/phases/v0.9.0/EGRESS_PROBE.md` 中的一次性 workflow 在自有 GitHub 仓库运行，按判读标准决定实施策略 C 还是转 A + B。

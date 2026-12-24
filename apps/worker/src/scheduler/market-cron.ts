@@ -1,3 +1,5 @@
+import { activeCollectionTargets, blockedSources } from "../providers/availability";
+import { markBlockedSources } from "../repositories/market-data";
 import type { CollectionTarget } from "../services/market-collector";
 import { collectTickers } from "../services/market-collector";
 import { JobRunModel } from "../endpoints/models/base";
@@ -9,23 +11,16 @@ import {
 } from "../services/hardening-service";
 
 export const MARKET_JOB = "market-ticker-collection";
-/** 系统级熔断键：全源失败一次即打开，避免每 2 分钟重复空转。 */
+/** 系统级熔断键：全源失败一次即打开，避免每 5 分钟重复空转。 */
 export const MARKET_GLOBAL_CIRCUIT_KEY = "market-collection";
 const SOURCE_CIRCUIT_PREFIX = "provider:";
 
 /**
- * 默认采集目标（v0.2.0）：CEX 两个主流交易对 + 聚合/solana 各一个示例。
- * 生产可通过环境变量覆盖；此处仅提供保守默认值，避免高频调用。
- * 注意：Solana RPC 的 symbol 必须是 mint 地址（此处用 SOL wrapped mint）。
+ * 默认采集目标（策略 A，2026-12-23）：仅保留边缘实测可用的 DEX Screener。
+ * 其余 4 个源因 Cloudflare 出口 IP 被封锁或免费额度不足而收敛，状态如实标 down。
+ * 策略 C 实测通过后，只需调整 providers/availability.ts 即可恢复。
  */
-export const DEFAULT_TARGETS: CollectionTarget[] = [
-  { source: "binance", symbol: "BTC/USDT" },
-  { source: "binance", symbol: "ETH/USDT" },
-  { source: "bitget", symbol: "BTC/USDT" },
-  { source: "dex_screener", symbol: "SOL" },
-  { source: "geckoterminal", symbol: "SOL" },
-  { source: "solana_rpc", symbol: "So11111111111111111111111111111111111111112" },
-];
+export const DEFAULT_TARGETS: CollectionTarget[] = activeCollectionTargets();
 
 interface JobRunRecord {
   id: string;
@@ -124,6 +119,13 @@ export async function runMarketCollection(
       run.errorMessage = "Collection circuit open";
       run.skipped = targets.length;
       return;
+    }
+
+    // 策略 A：把边缘不可用的源如实标为 down，不伪造连接状态。
+    try {
+      await markBlockedSources(db, blockedSources(), startedAt);
+    } catch {
+      // 状态同步失败不阻断采集；下一轮重试。
     }
 
     const allowedTargets: CollectionTarget[] = [];

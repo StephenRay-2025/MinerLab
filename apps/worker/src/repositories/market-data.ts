@@ -69,6 +69,30 @@ export async function insertProviderCall(
     .run();
 }
 
+/**
+ * 同步策略 A 下已被上游封锁的数据源状态：写 down 与稳定错误码，
+ * 不更新 last_success_at，绝不伪装为已连接或健康。
+ */
+export async function markBlockedSources(
+  db: D1Database,
+  sources: ReadonlyArray<{ source: SourceId; reasonCode: string }>,
+  now: number,
+): Promise<void> {
+  for (const item of sources) {
+    await db
+      .prepare(
+        `UPDATE source_status
+         SET status = 'down',
+             last_checked_at = ?,
+             last_error_code = ?,
+             updated_at = ?
+         WHERE source_id = ?`,
+      )
+      .bind(now, item.reasonCode, now, item.source)
+      .run();
+  }
+}
+
 /** 依据最近 N 次调用的健康度升级 source_status，不伪装为已连接。 */
 export async function updateSourceHealth(
   db: D1Database,
