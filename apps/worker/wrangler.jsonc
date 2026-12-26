@@ -8,17 +8,8 @@
   "observability": {
     "enabled": true,
   },
-  // 每 15 分钟一次轻量健康巡检；只检查内部依赖，不调用外部市场 API。
-  "triggers": {
-    "crons": [
-      "*/15 * * * *",
-      "*/2 * * * *",
-      "*/10 * * * *",
-      "*/30 * * * *",
-      "*/20 * * * *",
-      "7 * * * *",
-    ],
-  },
+  // 原生 Cron 已按 ADR-0009 迁移至 GitHub Actions 外部调度（免费账户 Cron 限额不足）。
+  // 升级 Workers Paid 后可恢复 triggers.crons 作为回滚路径；scheduled handler 一直保留。
   // 生产 D1 `memelab-db` 的真实 database_id（顶层与 env.production 保持一致）。
   // 本地开发（--local）不依赖该 ID；测试在隔离 D1 中执行。
   // 生产部署必须显式指定 `--env production`，否则会落入下方 local vars（Access 关闭、DEV_AUTH_BYPASS=true）。
@@ -40,7 +31,7 @@
   },
   "env": {
     "production": {
-      "name": "minerlab-production",
+      "name": "minerlab",
       "vars": {
         "ENVIRONMENT": "production",
         "ALLOWED_ORIGIN": "https://dashboard.example.com",
@@ -58,16 +49,6 @@
       ],
       "observability": {
         "enabled": true,
-      },
-      "triggers": {
-        "crons": [
-          "*/15 * * * *",
-          "*/2 * * * *",
-          "*/10 * * * *",
-          "*/30 * * * *",
-          "*/20 * * * *",
-          "7 * * * *",
-        ],
       },
     },
   },

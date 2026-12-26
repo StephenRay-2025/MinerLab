@@ -32,7 +32,7 @@
    SELECT scope, task_key, MAX(duration_ms) AS peak_ms, SUM(external_calls) AS calls
    FROM resource_usage_sample WHERE recorded_at > ? GROUP BY scope, task_key;
    ```
-6. `wrangler tail minerlab-production` 观察结构化日志（只含类型与摘要；出现完整请求体或堆栈视为缺陷）。
+6. `wrangler tail minerlab` 观察结构化日志（只含类型与摘要；出现完整请求体或堆栈视为缺陷）。
 
 ## 2. Cron 失败
 
@@ -99,7 +99,7 @@ git -C <本地 MemeLab 目录> push -u origin main --tags
 仓库侧配置（Settings → Secrets and variables → Actions）：
 
 - Secrets：`MEMELAB_TRIGGER_SECRET` = Worker Secret `TRIGGER_SECRET` 同值（≥16 字符，勿写入代码库或日志）。
-- Variables：`MEMELAB_WORKER_URL` = 生产 Worker 根 URL（如 `https://minerlab-production.<account>.workers.dev`）。
+- Variables：`MEMELAB_WORKER_URL` = 生产 Worker 根 URL（当前为 `https://minerlab.tishaheen988.workers.dev`）。
 - 公开仓库可直接享受 Actions 免费额度；若改用私有仓库，注意每 5 分钟一次的调度会消耗月度免费分钟数。
 
 接入后到 Actions → `Scheduler` → `Run workflow` → `task=egress-probe` 运行出口探测，把结果填回 `docs/phases/v0.9.0/EGRESS_PROBE.md` 与 `BETA_PREFLIGHT.md` 第 9 节。
