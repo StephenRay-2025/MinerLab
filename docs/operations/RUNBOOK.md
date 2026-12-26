@@ -107,7 +107,7 @@ git -C <本地 MemeLab 目录> push -u origin main --tags
 若使用 Cloudflare Workers Builds 自动部署该仓库：
 
 1. 先把 `apps/worker/wrangler.jsonc` 两处 `database_id` 占位替换为真实 D1 UUID，并执行 `pnpm --filter @memelab/worker migrate:remote`。
-2. 在 Workers Builds 将构建命令设为 `pnpm deploy`（脚本内置 `--env production`），**不要使用不带 `--env` 的裸 `wrangler deploy`**：否则会部署顶层 local vars（`ACCESS_ENABLED=false`、`DEV_AUTH_BYPASS=true`），造成生产无鉴权暴露。
+2. 在 Workers Builds 将构建命令设为 `pnpm deploy` 或 `pnpm build`（两者均内置 `--env production`），**不要使用不带 `--env` 的裸 `wrangler deploy`**：否则会部署顶层 local vars（`ACCESS_ENABLED=false`、`DEV_AUTH_BYPASS=true`），造成生产无鉴权暴露。
 3. Worker 名已与仓库名对齐为 `minerlab`；生产环境名为 `minerlab-production`，避免 CI 覆盖 Worker 名并自动提 PR。
 
 ## 7. 告警与升级

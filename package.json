@@ -14,6 +14,7 @@
     "schema": "pnpm --filter @memelab/worker schema",
     "generate:api": "pnpm schema && pnpm --filter @memelab/dashboard generate:api",
     "build:dashboard": "pnpm --filter @memelab/dashboard build",
+    "build": "pnpm --filter @memelab/worker deploy --env production",
     "deploy": "pnpm --filter @memelab/worker deploy --env production",
     "cf-typegen": "pnpm --filter @memelab/worker cf-typegen"
   },
