@@ -120,6 +120,26 @@ git -C <本地 MemeLab 目录> push -u origin main --tags
 3. 配置 Access Policy：仅允许指定邮箱或邮箱域访问；无需 Accept 请求头转发规则（Cloudflare Access 默认剥离客户端伪造的 `Cf-Access-Authenticated-User-Email` 并注入真实身份）。
 4. 验证：未登录访问 `/api/v1/system/info` 应 401；经 Access 登录后 `/dashboard/` 可加载且同源 `/api/v1/*` 返回 200；`/health` 与 `/api/internal/*` 不受 Access 拦截（内部端点用 HMAC 签名）。
 
+### 6.3 生产签名密钥配置（所有者执行）
+
+Worker Secret `TRIGGER_SECRET` 与 GitHub Secret `MEMELAB_TRIGGER_SECRET` 必须**同值且 ≥16 字符**；`MEMELAB_WORKER_URL` 变量已设为 `https://minerlab.tishaheen988.workers.dev`。
+
+- Cloudflare：Dashboard → Workers & Pages → `minerlab` → Settings → Variables and Secrets → Add Secret，或
+  ```bash
+  printf '%s' '<共享密钥>' | pnpm --filter @memelab/worker exec wrangler secret put TRIGGER_SECRET --env production
+  ```
+- GitHub：`StephenRay-2025/MinerLab` → Settings → Secrets and variables → Actions → New repository secret → `MEMELAB_TRIGGER_SECRET`。
+- 禁止把密钥写入代码库、`.dev.vars`、日志或提交信息；轮换时两侧必须同步更新。
+
+### 6.4 生产烟测清单（密钥与 Access 就绪后执行）
+
+1. **基线**：`GET /health` → 200，`dataChain.healthySources=0`；D1 `SELECT count(*) FROM market_ticker`、`job_runs`、`provider_call_log` 均为 0（迁移 8 条、`source_status` 5 条）。
+2. **未签名拒绝**：`POST /api/internal/trigger` 无签名 → `401 UNAUTHORIZED`；`GET /api/v1/system/info` 未登录 → `401 UNAUTHORIZED`。
+3. **触发调度**：GitHub Actions → `Scheduler` → `Run workflow` → `task=market`，预期 `egress collector done: ok=2 failed=3`、`ingest ... status=200`、`trigger task=market status=202`。
+4. **数据核验**：D1 `market_ticker`、`source_status`、`provider_call_log`、`job_runs`、`task_lease` 行数增长；`/health` 的 `dataChain.healthySources` ≥ 2、`recentJobRuns` > 0。
+5. **前端核验**：经 Access 登录 `https://minerlab.tishaheen988.workers.dev/dashboard/`，页面加载且同源 `/api/v1/overview`、`/api/v1/markets/tickers` 返回 200；`/` 与 `/openapi.json` 需 Access 身份断言。
+6. **安全核验**：`git status` 干净、仓库无密钥或签名字段；`/dashboard/` 静态资源路径为 `/dashboard/assets/*`，`/` 与 `/api/*` 仍由 Worker 路由（未被静态资产覆盖）。
+
 ## 7. 告警与升级
 
 | 级别 | 触发                                             | 动作                         |

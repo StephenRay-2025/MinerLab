@@ -98,7 +98,7 @@
 - **调度工作流**：`.github/workflows/scheduler.yml`，6 条 `schedule` 规则 + `workflow_dispatch` 手动触发；密钥走 `Secrets.MEMELAB_TRIGGER_SECRET`，URL 走 `Variables.MEMELAB_WORKER_URL`；日志只输出任务名与状态码。因 GitHub Actions 最小可靠间隔 5 分钟，市场采集由 `*/2` 调整为 `*/5`。
 - **安全评估**：共享密钥不入代码/不入库、HMAC 定长比较防时序侧信道、时间戳防重放、nonce 幂等防重复执行、任务白名单防滥用、未知错误统一信封不泄露签名细节；原生 `scheduled` handler 保留作为回滚路径。
 - **验证**：新增 11 项测试（签名纯函数 5 + 端点集成 6），全仓 148 worker + 5 dashboard 用例通过；本地真实冒烟：合法签名 202 ACCEPTED、错误密钥 401、未知任务 400、串行重放 409 DUPLICATE。
-- **待配置**：生产部署前需在 GitHub 仓库设置 `MEMELAB_TRIGGER_SECRET` 与 `MEMELAB_WORKER_URL`，并在 Worker 设置 `TRIGGER_SECRET` Secret（≥16 字符）。
+- **配置状态（2026-12-26）**：GitHub `Variables.MEMELAB_WORKER_URL` 已设为 `https://minerlab.tishaheen988.workers.dev`；Worker Secret `TRIGGER_SECRET` 已创建，但需由所有者在两侧写入同一个已知密钥（Worker `TRIGGER_SECRET` 与 GitHub `Secrets.MEMELAB_TRIGGER_SECRET`，≥16 字符），详见 `docs/operations/RUNBOOK.md` §6.3。
 
 ## 9. P1-1 策略 A / C 前提实测（2026-12-23）
 
@@ -140,4 +140,4 @@ GitHub Actions 出口 IP 未能在本环境自动实测（本地无 `gh` CLI / `
 | Actions | `EXCHANGE_NOT_AVAILABLE` 716ms | `EXCHANGE_NOT_AVAILABLE` 662ms | **200** 369ms   | `EXCHANGE_NOT_AVAILABLE` 1776ms | **200** 128ms   |
 
 - **结论**：策略 C **部分成立**；Bitget 与 Solana RPC 通过 Actions 出口恢复，Binance 与 GeckoTerminal 在 Actions 出口仍不可用，运行时 `kind="failure"` 会如实标 `down`，不伪造健康状态。
-- **待所有者操作**：配置生产 Worker `TRIGGER_SECRET` 与 MinerLab 仓库 `Secrets.MEMELAB_TRIGGER_SECRET` / `Variables.MEMELAB_WORKER_URL`，再运行 `market` 验证签名回推；是否收敛 3 个失败目标或转策略 D（付费 API，需另开 ADR）待所有者决策。
+- **待所有者操作**：按 `RUNBOOK.md` §6.3 在 Worker 与 MinerLab 仓库写入同值共享密钥，并在 Cloudflare Dashboard 启用 Access（账户尚未开启，见 §6.2）；就绪后按 §6.4 执行生产烟测。是否收敛 3 个失败目标或转策略 D（付费 API，需另开 ADR）待所有者决策。
