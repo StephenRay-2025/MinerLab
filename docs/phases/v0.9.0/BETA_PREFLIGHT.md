@@ -130,4 +130,14 @@ GitHub Actions 出口 IP 未能在本环境自动实测（本地无 `gh` CLI / `
 - **策略开关**：`EGRESS_COLLECTION_ENABLED = true` 时 Worker 不覆盖被封源状态，避免与回推抖动；改 `false` 即回退策略 A。
 - **验证**：新增 5 项测试（摄入端点集成 4 + 可用性单测扩展 1），全仓 156 worker + 5 dashboard 用例通过；真实 Worker 冒烟：签名回推 ticker 后 binance 变 healthy 且行情落库，回推 failure 后 solana_rpc 标 down + `UPSTREAM_IP_BLOCKED`。
 
-**待所有者操作**：在自有 GitHub 仓库配置 `MEMELAB_TRIGGER_SECRET` / `MEMELAB_WORKER_URL` 并运行 `egress-probe`；若出口仍全 403，则按判读标准转策略 D（付费 API，需另开 ADR）。
+### 策略 C 出口探测实测（2026-12-26，GitHub Actions）
+
+在公开仓库 `StephenRay-2025/MinerLab` 触发 `Scheduler` → `egress-probe`（run `51893680131`，success），`ok=2 failed=3`：
+
+| 出口    | Binance BTC/USDT               | Binance ETH/USDT               | Bitget BTC/USDT | GeckoTerminal SOL               | Solana RPC WSOL |
+| ------- | ------------------------------ | ------------------------------ | --------------- | ------------------------------- | --------------- |
+| 边缘    | 403                            | 403                            | 403             | 429                             | 403             |
+| Actions | `EXCHANGE_NOT_AVAILABLE` 716ms | `EXCHANGE_NOT_AVAILABLE` 662ms | **200** 369ms   | `EXCHANGE_NOT_AVAILABLE` 1776ms | **200** 128ms   |
+
+- **结论**：策略 C **部分成立**；Bitget 与 Solana RPC 通过 Actions 出口恢复，Binance 与 GeckoTerminal 在 Actions 出口仍不可用，运行时 `kind="failure"` 会如实标 `down`，不伪造健康状态。
+- **待所有者操作**：配置生产 Worker `TRIGGER_SECRET` 与 MinerLab 仓库 `Secrets.MEMELAB_TRIGGER_SECRET` / `Variables.MEMELAB_WORKER_URL`，再运行 `market` 验证签名回推；是否收敛 3 个失败目标或转策略 D（付费 API，需另开 ADR）待所有者决策。

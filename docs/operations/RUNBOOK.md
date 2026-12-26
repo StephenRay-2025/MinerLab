@@ -88,10 +88,10 @@ Workers Free 账户不允许 Cron 触发器（ADR-0009），生产任务由 GitH
 
 ### 6.1 自有 GitHub 仓库接入（新建公开项目 `MinerLab`）
 
-GitHub 连接器为只读集成（`POST /user/repos` 返回 `403 Resource not accessible by integration`），不能代建仓库或写工作流。推荐由所有者在 GitHub 新建公开仓库 `MinerLab`，再按下列步骤把本地 MemeLab 仓库接入：
+GitHub 连接器为只读集成（`POST /user/repos` 返回 `403 Resource not accessible by integration`），不能代建仓库或写工作流。已由所有者在 GitHub 新建公开仓库 `https://github.com/StephenRay-2025/MinerLab`，并完成本地代码与 v0.2.0–v0.9.0 Tags 推送（合并了远端初始 LICENSE 提交，未改写历史与标签）；`egress-probe` 实测 run `51893680131` 成功。若需接入其他自有仓库，按下列步骤操作：
 
 ```bash
-# 1) 将 <OWNER>/MinerLab 替换为实际自有仓库地址
+# 将 <OWNER>/MinerLab 替换为实际自有仓库地址
 git -C <本地 MemeLab 目录> remote add origin https://github.com/<OWNER>/MinerLab.git
 git -C <本地 MemeLab 目录> push -u origin main --tags
 ```

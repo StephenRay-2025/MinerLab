@@ -1,16 +1,15 @@
 # GitHub Actions 出口可达性探测（策略 C 前提）
 
-- 日期：2026-12-23
+- 日期：2026-12-23（初稿）、2026-12-26（实测回填）
 - 目的：验证 GitHub Actions runner 出口 IP 能否访问被 Cloudflare 边缘封锁的上游 API，以决定是否实施 ADR-0009 的「Actions 采集 + HMAC 回推」策略 C。
-- 状态：**已内建为 `.github/workflows/scheduler.yml` 的 `egress-probe` 手动触发项**，可在 Actions 页随时运行；因 GitHub 连接器为只读集成、本地无 `gh` CLI / token，自动化未能代跑，须由所有者在自有 GitHub 仓库触发一次。
-- 推荐接入路径：**先新建公开项目 `MinerLab`（Actions 免费额度友好、无需私有仓库分钟数计费），再把自有 GitHub 仓库接入并配置 Worker 同步的 Secrets / Variables，然后在该仓库运行 `egress-probe`**。本地代码与 Tags 可直接推送到该仓库，工作流无需改动。
-- 策略 C 已落地（ADR-0010）：即使不预先探测，运行时也会通过 `kind="ticker"` / `kind="failure"` 回推如实反映各源状态；`egress-probe` 用于确认是否值得继续保留采集或转策略 D。
+- 状态：**已在 `StephenRay-2025/MinerLab` 的 GitHub Actions 实测完成**（`Scheduler` / `egress-probe`，run `51893680131`，2026-12-26 03:59 UTC，结论 success）；探测仍内建为 `.github/workflows/scheduler.yml` 的手动触发项，可随时复测。
+- 接入路径：**先新建公开项目 `MinerLab`（Actions 免费额度友好、无需私有仓库分钟数计费），再把自有 GitHub 仓库接入并配置 Worker 同步的 Secrets / Variables，然后在该仓库运行 `egress-probe`**。本地代码与 Tags 已推送至 `https://github.com/StephenRay-2025/MinerLab`，工作流无需改动。
+- 策略 C 已落地（ADR-0010）：运行时通过 `kind="ticker"` / `kind="failure"` 回推如实反映各源状态；本次探测确认策略 C **部分成立**。
 
-## 为什么本次未能自动实测
+## 历史阻塞与解决（2026-12-23 → 2026-12-26）
 
-- 本地无 `gh` CLI、无 `GITHUB_TOKEN`，无法触发 GitHub Actions。
-- GitHub MCP 集成调用 `POST /user/repos` 返回 `403 Resource not accessible by integration`（2026-12-23 探测私有仓库、2026-12-26 复测公开仓库 `MinerLab` 均 403），该连接器仅有只读权限，无法代建仓库或推送文件。
-- 因此不在用户的现有个人仓库（`Auto-Pyramids`、`Portfolio`）写入临时工作流，避免未经授权的外部写操作；改为由所有者新建公开仓库 `MinerLab` 后接入自有仓库配置。
+- 2026-12-23：本地无 `gh` CLI / `GITHUB_TOKEN`，GitHub MCP 集成 `POST /user/repos` 返回 `403 Resource not accessible by integration`，无法代建仓库或触发 Actions；因此不在用户的现有个人仓库（`Auto-Pyramids`、`Portfolio`）写入临时工作流。
+- 2026-12-26：所有者手动新建公开仓库 `StephenRay-2025/MinerLab`；本地 Git 凭据具备 `gist, repo, workflow` 权限，完成 `remote add`、代码与 v0.2.0–v0.9.0 Tags 推送，并通过 GitHub REST API 触发 `workflow_dispatch(task=egress-probe)` 取得实测结果。
 
 ## 一键探测步骤（已内建）
 
@@ -28,10 +27,17 @@
 
 ## 对照基线（已实测）
 
-| 出口            | Binance | Bitget | DEX Screener    | GeckoTerminal | Solana 公共 RPC |
-| --------------- | ------- | ------ | --------------- | ------------- | --------------- |
-| 本地经代理      | 200     | 200    | 200             | —             | —               |
-| Cloudflare 边缘 | 403     | 403    | 200（串行 5/5） | 429           | 403             |
-| GitHub Actions  | 待测    | 待测   | 待测            | 待测          | 待测            |
+| 出口            | Binance                                                       | Bitget                    | DEX Screener    | GeckoTerminal                             | Solana 公共 RPC       |
+| --------------- | ------------------------------------------------------------- | ------------------------- | --------------- | ----------------------------------------- | --------------------- |
+| 本地经代理      | 200                                                           | 200                       | 200             | —                                         | —                     |
+| Cloudflare 边缘 | 403                                                           | 403                       | 200（串行 5/5） | 429                                       | 403                   |
+| GitHub Actions  | 403（EXCHANGE_NOT_AVAILABLE，BTC/USDT 716ms；ETH/USDT 662ms） | **200**（BTC/USDT 369ms） | 未纳入出口目标  | 403（EXCHANGE_NOT_AVAILABLE，SOL 1776ms） | **200**（WSOL 128ms） |
 
-探测完成后把结果填回本文件与 `BETA_PREFLIGHT.md` 第 9 节，再决定落地策略。
+### 实测结论（2026-12-26，run `51893680131`）
+
+`egress collector done: ok=2 failed=3 probe=true`：
+
+- **恢复**：`bitget/BTC/USDT` 200、`solana_rpc/WSOL` 200 —— 证明封锁主要针对 Cloudflare 边缘出口 IP，Actions 出口可恢复这两类源。
+- **仍不可用**：`binance` 两个交易对与 `geckoterminal` 返回 `EXCHANGE_NOT_AVAILABLE`（Binance 在 Actions 出口同样受限；GeckoTerminal 免费额度仍不满足）。
+- **判读**：对应「仅部分源 200 → 策略 C 部分成立」。当前 `EGRESS_COLLECTION_TARGETS` 保留全 5 个目标并通过 `kind="failure"` 如实标 `down`，不伪造健康状态；若需减少无效调用，可把 3 个仍失败的目标从清单收敛掉，或按判读标准转策略 D（付费 API，需另开 ADR）。
+- **下一步**：在生产 Worker 配置 `TRIGGER_SECRET`，在 MinerLab 仓库配置 `Secrets.MEMELAB_TRIGGER_SECRET` 与 `Variables.MEMELAB_WORKER_URL`，然后运行 `market` 任务验证 `egress:collect` + 签名回推链路。
