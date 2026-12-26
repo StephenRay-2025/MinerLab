@@ -32,7 +32,7 @@
    SELECT scope, task_key, MAX(duration_ms) AS peak_ms, SUM(external_calls) AS calls
    FROM resource_usage_sample WHERE recorded_at > ? GROUP BY scope, task_key;
    ```
-6. `wrangler tail memelab-worker` 观察结构化日志（只含类型与摘要；出现完整请求体或堆栈视为缺陷）。
+6. `wrangler tail minerlab-production` 观察结构化日志（只含类型与摘要；出现完整请求体或堆栈视为缺陷）。
 
 ## 2. Cron 失败
 
@@ -99,10 +99,16 @@ git -C <本地 MemeLab 目录> push -u origin main --tags
 仓库侧配置（Settings → Secrets and variables → Actions）：
 
 - Secrets：`MEMELAB_TRIGGER_SECRET` = Worker Secret `TRIGGER_SECRET` 同值（≥16 字符，勿写入代码库或日志）。
-- Variables：`MEMELAB_WORKER_URL` = 生产 Worker 根 URL（如 `https://memelab-worker.<account>.workers.dev`）。
+- Variables：`MEMELAB_WORKER_URL` = 生产 Worker 根 URL（如 `https://minerlab-production.<account>.workers.dev`）。
 - 公开仓库可直接享受 Actions 免费额度；若改用私有仓库，注意每 5 分钟一次的调度会消耗月度免费分钟数。
 
 接入后到 Actions → `Scheduler` → `Run workflow` → `task=egress-probe` 运行出口探测，把结果填回 `docs/phases/v0.9.0/EGRESS_PROBE.md` 与 `BETA_PREFLIGHT.md` 第 9 节。
+
+若使用 Cloudflare Workers Builds 自动部署该仓库：
+
+1. 先把 `apps/worker/wrangler.jsonc` 两处 `database_id` 占位替换为真实 D1 UUID，并执行 `pnpm --filter @memelab/worker migrate:remote`。
+2. 在 Workers Builds 将构建命令设为 `pnpm deploy`（脚本内置 `--env production`），**不要使用不带 `--env` 的裸 `wrangler deploy`**：否则会部署顶层 local vars（`ACCESS_ENABLED=false`、`DEV_AUTH_BYPASS=true`），造成生产无鉴权暴露。
+3. Worker 名已与仓库名对齐为 `minerlab`；生产环境名为 `minerlab-production`，避免 CI 覆盖 Worker 名并自动提 PR。
 
 ## 7. 告警与升级
 

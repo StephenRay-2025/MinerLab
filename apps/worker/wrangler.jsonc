@@ -1,6 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "memelab-worker",
+  // 与 GitHub 仓库 MinerLab 的 Workers Builds 默认 Worker 名对齐，避免 CI 覆盖名称并自动提 PR。
+  "name": "minerlab",
   "main": "src/index.ts",
   "compatibility_date": "2025-10-08",
   "upload_source_maps": true,
@@ -18,8 +19,9 @@
       "7 * * * *",
     ],
   },
-  // 占位 database_id：首次部署前用 `wrangler d1 create memelab-db` 的真实 ID 替换。
+  // 占位 database_id：首次部署前用 `wrangler d1 create memelab-db` 的真实 ID 替换顶层与 env.production 两处。
   // 本地开发（--local）不依赖该 ID；测试在隔离 D1 中执行。
+  // 生产部署必须显式指定 `--env production`，否则会落入下方 local vars（Access 关闭、DEV_AUTH_BYPASS=true）。
   "d1_databases": [
     {
       "binding": "DB",
@@ -38,7 +40,7 @@
   },
   "env": {
     "production": {
-      "name": "memelab-worker-production",
+      "name": "minerlab-production",
       "vars": {
         "ENVIRONMENT": "production",
         "ALLOWED_ORIGIN": "https://dashboard.example.com",
