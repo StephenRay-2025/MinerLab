@@ -14,8 +14,8 @@
     "schema": "pnpm --filter @memelab/worker schema",
     "generate:api": "pnpm schema && pnpm --filter @memelab/dashboard generate:api",
     "build:dashboard": "pnpm --filter @memelab/dashboard build",
-    "build": "pnpm run build:dashboard && pnpm --filter @memelab/worker exec wrangler deploy --env production",
-    "deploy": "pnpm run build:dashboard && pnpm --filter @memelab/worker exec wrangler deploy --env production",
+    "build": "pnpm run generate:api && pnpm run build:dashboard && pnpm --filter @memelab/worker exec wrangler deploy --env production",
+    "deploy": "pnpm run generate:api && pnpm run build:dashboard && pnpm --filter @memelab/worker exec wrangler deploy --env production",
     "cf-typegen": "pnpm --filter @memelab/worker cf-typegen"
   },
   "devDependencies": {
