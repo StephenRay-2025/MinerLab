@@ -2,14 +2,15 @@
 
 - 日期：2026-12-23
 - 目的：验证 GitHub Actions runner 出口 IP 能否访问被 Cloudflare 边缘封锁的上游 API，以决定是否实施 ADR-0009 的「Actions 采集 + HMAC 回推」策略 C。
-- 状态：**已内建为 `.github/workflows/scheduler.yml` 的 `egress-probe` 手动触发项**，可在 Actions 页随时运行；因 GitHub 连接器只读、本地无 `gh` CLI / token，本次自动化未能代跑，须由所有者在自有 GitHub 仓库触发一次。
+- 状态：**已内建为 `.github/workflows/scheduler.yml` 的 `egress-probe` 手动触发项**，可在 Actions 页随时运行；因 GitHub 连接器为只读集成、本地无 `gh` CLI / token，自动化未能代跑，须由所有者在自有 GitHub 仓库触发一次。
+- 推荐接入路径：**先新建公开项目 `MinerLab`（Actions 免费额度友好、无需私有仓库分钟数计费），再把自有 GitHub 仓库接入并配置 Worker 同步的 Secrets / Variables，然后在该仓库运行 `egress-probe`**。本地代码与 Tags 可直接推送到该仓库，工作流无需改动。
 - 策略 C 已落地（ADR-0010）：即使不预先探测，运行时也会通过 `kind="ticker"` / `kind="failure"` 回推如实反映各源状态；`egress-probe` 用于确认是否值得继续保留采集或转策略 D。
 
 ## 为什么本次未能自动实测
 
 - 本地无 `gh` CLI、无 `GITHUB_TOKEN`，无法触发 GitHub Actions。
-- GitHub MCP 集成调用 `POST /user/repos` 返回 `403 Resource not accessible by integration`，无法创建临时私有探测仓库。
-- 因此不在用户的现有个人仓库（`Auto-Pyramids`、`Portfolio`）写入临时工作流，避免未经授权的外部写操作。
+- GitHub MCP 集成调用 `POST /user/repos` 返回 `403 Resource not accessible by integration`（2026-12-23 探测私有仓库、2026-12-26 复测公开仓库 `MinerLab` 均 403），该连接器仅有只读权限，无法代建仓库或推送文件。
+- 因此不在用户的现有个人仓库（`Auto-Pyramids`、`Portfolio`）写入临时工作流，避免未经授权的外部写操作；改为由所有者新建公开仓库 `MinerLab` 后接入自有仓库配置。
 
 ## 一键探测步骤（已内建）
 

@@ -45,7 +45,7 @@ pnpm schema                # 导出 apps/worker/openapi.json（OpenAPI 3.1）
 pnpm build:dashboard       # 前端构建
 ```
 
-当前验证状态：format / typecheck / dry-run / schema / build 通过；**142 项用例全绿**（worker 137 + dashboard 5）。
+当前验证状态：format / typecheck / dry-run / schema / build 通过；**162 项用例全绿**（worker 157 + dashboard 5）。
 
 ## 部署前必做
 
@@ -62,7 +62,7 @@ pnpm build:dashboard       # 前端构建
 -   冻结路线图：`ROADMAP.md`
 -   各版本验收结论汇总：`docs/ACCEPTANCE_SUMMARY.md`
 -   后续版本开发方向：`docs/DEVELOPMENT_DIRECTIONS_v0.2_v0.9.md`
--   架构决策记录：`docs/decisions/README.md`（ADR-0001 ～ ADR-0008，均已接受）
+-   架构决策记录：`docs/decisions/README.md`（ADR-0001 ～ ADR-0010，均已接受）
 -   阶段文档：`docs/phases/v0.2.0/` ～ `docs/phases/v0.9.0/`
 -   运维文档：`docs/operations/`（RUNBOOK / SECURITY_REVIEW / BACKUP_RESTORE）
 -   Beta 预检与观察：`docs/phases/v0.9.0/BETA_PREFLIGHT.md`、`BETA_OBSERVATION.md`

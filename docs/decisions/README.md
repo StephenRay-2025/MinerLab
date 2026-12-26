@@ -12,7 +12,7 @@
 
 ## 当前状态说明
 
-本批 ADR（ADR-0001 ～ ADR-0008）基于 2026-12-21 的 GitHub 多线程调研（见 `docs/DEVELOPMENT_DIRECTIONS_v0.2_v0.9.md`）形成，覆盖 v0.2.0 至 v0.9.0 各版本的核心技术选型。**项目所有者已于 2026-12-22 全部确认接受，状态均为「已接受（Accepted）」，可进入实施**；各版本的可执行计划见 `docs/phases/vX.Y.0/PLAN.md`。
+本批 ADR（ADR-0001 ～ ADR-0010）基于 2026-12-21 的 GitHub 多线程调研（见 `docs/DEVELOPMENT_DIRECTIONS_v0.2_v0.9.md`）与 2026-12-24 的外部调度/出口采集决策形成，覆盖 v0.2.0 至 v0.9.0 各版本的核心技术选型。**项目所有者已全部确认接受，状态均为「已接受（Accepted）」，可进入实施**；各版本的可执行计划见 `docs/phases/vX.Y.0/PLAN.md`。
 
 ## 索引
 

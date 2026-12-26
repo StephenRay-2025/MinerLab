@@ -86,6 +86,24 @@ Workers Free 账户不允许 Cron 触发器（ADR-0009），生产任务由 GitH
 - **排障**：先看 Actions 运行日志（只含任务名、源与 HTTP 状态码），再查 `/api/v1/system/status`、`/api/v1/sources` 与 `/api/v1/incidents`；绝不打印签名或密钥。
 - **回滚**：若升级 Workers Paid，恢复 `wrangler.jsonc` 的 `triggers.crons` 并停用 scheduler 工作流；`scheduled` handler 保留无需改动。
 
+### 6.1 自有 GitHub 仓库接入（新建公开项目 `MinerLab`）
+
+GitHub 连接器为只读集成（`POST /user/repos` 返回 `403 Resource not accessible by integration`），不能代建仓库或写工作流。推荐由所有者在 GitHub 新建公开仓库 `MinerLab`，再按下列步骤把本地 MemeLab 仓库接入：
+
+```bash
+# 1) 将 <OWNER>/MinerLab 替换为实际自有仓库地址
+git -C <本地 MemeLab 目录> remote add origin https://github.com/<OWNER>/MinerLab.git
+git -C <本地 MemeLab 目录> push -u origin main --tags
+```
+
+仓库侧配置（Settings → Secrets and variables → Actions）：
+
+- Secrets：`MEMELAB_TRIGGER_SECRET` = Worker Secret `TRIGGER_SECRET` 同值（≥16 字符，勿写入代码库或日志）。
+- Variables：`MEMELAB_WORKER_URL` = 生产 Worker 根 URL（如 `https://memelab-worker.<account>.workers.dev`）。
+- 公开仓库可直接享受 Actions 免费额度；若改用私有仓库，注意每 5 分钟一次的调度会消耗月度免费分钟数。
+
+接入后到 Actions → `Scheduler` → `Run workflow` → `task=egress-probe` 运行出口探测，把结果填回 `docs/phases/v0.9.0/EGRESS_PROBE.md` 与 `BETA_PREFLIGHT.md` 第 9 节。
+
 ## 7. 告警与升级
 
 | 级别 | 触发                                             | 动作                         |
