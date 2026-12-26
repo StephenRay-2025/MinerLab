@@ -19,21 +19,21 @@
       "7 * * * *",
     ],
   },
-  // 占位 database_id：首次部署前用 `wrangler d1 create memelab-db` 的真实 ID 替换顶层与 env.production 两处。
+  // 生产 D1 `memelab-db` 的真实 database_id（顶层与 env.production 保持一致）。
   // 本地开发（--local）不依赖该 ID；测试在隔离 D1 中执行。
   // 生产部署必须显式指定 `--env production`，否则会落入下方 local vars（Access 关闭、DEV_AUTH_BYPASS=true）。
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "memelab-db",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "bd532733-fc03-4553-a406-fd3736bddb05",
     },
   ],
   // 默认（本地/preview）vars。生产环境在 env.production 中覆盖。
   "vars": {
     "ENVIRONMENT": "local",
     "ALLOWED_ORIGIN": "http://localhost:5173",
-    "APP_VERSION": "0.1.0-foundation",
+    "APP_VERSION": "0.9.0",
     "ACCESS_ENABLED": "false",
     "DEV_AUTH_BYPASS": "true",
     "DOCS_PROTECTED_IN_PROD": "false",
@@ -44,7 +44,7 @@
       "vars": {
         "ENVIRONMENT": "production",
         "ALLOWED_ORIGIN": "https://dashboard.example.com",
-        "APP_VERSION": "0.1.0-foundation",
+        "APP_VERSION": "0.9.0",
         "ACCESS_ENABLED": "true",
         "DEV_AUTH_BYPASS": "false",
         "DOCS_PROTECTED_IN_PROD": "true",
@@ -53,7 +53,7 @@
         {
           "binding": "DB",
           "database_name": "memelab-db",
-          "database_id": "00000000-0000-0000-0000-000000000000",
+          "database_id": "bd532733-fc03-4553-a406-fd3736bddb05",
         },
       ],
       "observability": {
