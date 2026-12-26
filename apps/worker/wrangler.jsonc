@@ -32,9 +32,16 @@
   "env": {
     "production": {
       "name": "minerlab",
+      // Dashboard 与 API 同域托管（/dashboard/* 为静态资产，其余路径由 Worker 处理）。
+      // 同源使 Cloudflare Access 注入的身份断言头对管理 API 生效，无需跨域 CORS 预检。
+      "assets": {
+        "directory": "../dashboard/dist",
+        "binding": "ASSETS",
+        "run_worker_first": ["/", "/openapi.json", "/openapi.yaml", "/health", "/api/*"],
+      },
       "vars": {
         "ENVIRONMENT": "production",
-        "ALLOWED_ORIGIN": "https://dashboard.example.com",
+        "ALLOWED_ORIGIN": "https://minerlab.tishaheen988.workers.dev",
         "APP_VERSION": "0.9.0",
         "ACCESS_ENABLED": "true",
         "DEV_AUTH_BYPASS": "false",

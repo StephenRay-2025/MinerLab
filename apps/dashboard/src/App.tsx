@@ -17,7 +17,7 @@ import {
 /** 应用根：九类页面路由 + 布局（版本/环境来自真实 /system/info）。 */
 export function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename="/dashboard">
       <AppShell />
     </BrowserRouter>
   );

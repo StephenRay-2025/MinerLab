@@ -108,7 +108,17 @@ git -C <本地 MemeLab 目录> push -u origin main --tags
 
 1. 先把 `apps/worker/wrangler.jsonc` 两处 `database_id` 占位替换为真实 D1 UUID，并执行 `pnpm --filter @memelab/worker migrate:remote`。
 2. 在 Workers Builds 将 **Deploy command** 设为 `pnpm run deploy`（脚本内置 `--env production`），**Build command 留空**，不要使用不带 `--env` 的裸 `wrangler deploy`：否则会部署顶层 local vars（`ACCESS_ENABLED=false`、`DEV_AUTH_BYPASS=true`），造成生产无鉴权暴露。注意必须用 `pnpm run deploy` 而非 `pnpm deploy`，后者是 pnpm 内置命令，会报 `ERR_PNPM_NOTHING_TO_DEPLOY`。
-3. Worker 名已与仓库名对齐为 `minerlab`；生产环境名为 `minerlab-production`，避免 CI 覆盖 Worker 名并自动提 PR。
+3. Worker 名与生产环境名均已与仓库名对齐为 `minerlab`；原生 Cron 已按 ADR-0009 移除，避免 Workers Free 账户触发 `[code: 10072]` 限额。
+4. Dashboard 与 API 同域托管：生产 `assets.directory` 指向 `../dashboard/dist`，访问路径为 `https://minerlab.tishaheen988.workers.dev/dashboard/`，`ALLOWED_ORIGIN` 已设为该同源 URL；`pnpm run deploy` 会先构建 Dashboard 再部署 Worker。
+
+### 6.2 Cloudflare Access 启用（生产管理 API 前置）
+
+当前账户 Access 尚未启用（Account Access API 返回 `access.api.error.not_enabled`），生产 `/api/v1/*` 与 `/` `/openapi.json` 处于 fail-closed 状态（无 `Cf-Access-Authenticated-User-Email` 断言头即 401/403）。启用步骤：
+
+1. Cloudflare Dashboard → **Zero Trust → Access → Enable Access**（账户级一次性开启）。
+2. 创建 Access Application：类型 **Self-hosted**，域名 `minerlab.tishaheen988.workers.dev`，覆盖整个主机（含 `/dashboard/` 与 `/api/v1/*`）。
+3. 配置 Access Policy：仅允许指定邮箱或邮箱域访问；无需 Accept 请求头转发规则（Cloudflare Access 默认剥离客户端伪造的 `Cf-Access-Authenticated-User-Email` 并注入真实身份）。
+4. 验证：未登录访问 `/api/v1/system/info` 应 401；经 Access 登录后 `/dashboard/` 可加载且同源 `/api/v1/*` 返回 200；`/health` 与 `/api/internal/*` 不受 Access 拦截（内部端点用 HMAC 签名）。
 
 ## 7. 告警与升级
 

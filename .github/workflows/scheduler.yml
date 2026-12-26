@@ -5,7 +5,7 @@ name: Scheduler
 # 由 GitHub Actions 以独立出口 IP 采集并签名回推到 Worker，同时触发 Worker 内部任务。
 # 所需仓库配置：
 #   Secrets.MEMELAB_TRIGGER_SECRET  — 与 Worker TRIGGER_SECRET 相同的共享密钥（>=16 字符）
-#   Variables.MEMELAB_WORKER_URL    — Worker 根 URL（如 https://memelab-worker.<account>.workers.dev）
+#   Variables.MEMELAB_WORKER_URL    — Worker 根 URL（当前 https://minerlab.tishaheen988.workers.dev）
 # 注意：GitHub Actions cron 最小可靠间隔为 5 分钟，市场采集由原 */2 调整为 */5。
 
 on:

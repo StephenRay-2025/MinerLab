@@ -1,8 +1,9 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
-/** API Base URL 走环境变量（VITE_ 前缀由 Vite 注入），生产由 Pages 构建时设置。 */
+/** API Base URL 走环境变量（VITE_ 前缀由 Vite 注入）；生产同域托管，默认走相对路径。 */
 export default defineConfig({
+  base: "/dashboard/",
   plugins: [react()],
   build: {
     outDir: "dist",
