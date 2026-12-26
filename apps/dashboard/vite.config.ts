@@ -6,7 +6,9 @@ export default defineConfig({
   base: "/dashboard/",
   plugins: [react()],
   build: {
-    outDir: "dist",
+    // 输出到 dist/dashboard/，使 Workers 静态资产在 /dashboard/* 前缀下命中（与 base 对齐）。
+    outDir: "dist/dashboard",
+    emptyOutDir: true,
     sourcemap: true,
   },
   server: {

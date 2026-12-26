@@ -6,7 +6,7 @@
   "description": "MemeLab Dashboard - React SPA consuming generated OpenAPI client",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit -p tsconfig.json && vite build",
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc --noEmit -p tsconfig.json && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "generate:api": "openapi-ts -f ./openapi-ts.config.ts",
