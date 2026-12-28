@@ -2,6 +2,16 @@
 
 配套文档：`docs/phases/v0.9.0/BETA_OBSERVATION.md`、`docs/operations/BACKUP_RESTORE.md`、`docs/operations/RUNBOOK.md`。所有命令在 Git Bash（`D:/Files/Buddy-Tencent/MemeLab`）下可直接复制执行；令牌只出现在环境变量中，不写入代码库或日志。
 
+## 执行状态（2026-12-28 17:09 GMT+8）
+
+已由 agent 直接执行并取证，无需重复运行：
+
+- **#74**：Access 拦截 302（`/api/v1/system/info`、`/dashboard/`、`/`、`/openapi.json`）、`/health` 200、未签名 `/api/internal/trigger` 401；D1 基线 `job_runs=2`、`market_ticker=3`、`provider_call_log=6`、`circuit_breaker_state=2`、`incident_log=0`、`resource_usage_sample=0`、`ledger_entry=0`、`sim_order=0`、`position=0`；`job_runs` 2 条均 `success`（`market-ticker-collection`、`system-health-probe`）；`/health` `healthySources=3`、`downSources=2`、`recentJobRuns=2`。基线 SQL 已修正为标量子查询（9 段 `UNION ALL` 会触发 SQLite `too many terms in compound SELECT`）。
+- **#77**：远程 D1 导出成功，快照 SHA-256 `685279b3fcd4ec8134a97ba747f05ad09d1f7f21e64dde248f54c2323c267f00`；本地真实 D1 备份恢复集成测试 `hardening-service.test.ts` 6 用例全绿。隔离恢复与逐表比对待按 `BACKUP_RESTORE.md` §3 完成后关闭 K05。
+- **#78**：K03 定位在 `apps/worker/src/services/trading-service.ts:176`（SELL 锁仓位由撮合时处理）与 `:221–234`（撮合时用 `prevAmount` 计算）；交易单测与集成测试 18 用例全绿；`source_status` 3 healthy / 2 down，`provider_call_log` 失败 3 条均为 `EXCHANGE_NOT_AVAILABLE`（binance 2、geckoterminal 1）；已触发 `egress-probe` 复测。
+
+**仅剩用户浏览器侧物理不可自取项**：用 `tishaheen988@gmail.com` 完成 Access 邮箱一次性验证码登录，确认 `/dashboard/` 页面加载且同源 `/api/v1/overview` 返回 200；该邮箱 OTP 凭据不在 agent 可访问范围内。
+
 ## 0. 公共环境变量与远程 D1 查询函数
 
 ```bash
@@ -44,7 +54,8 @@ printf "%-24s " "unsigned-internal"; curl -sS -o /dev/null -w "HTTP %{http_code}
 echo "Open in browser: $WORKER_URL/dashboard/"
 
 # 4) Day 1 基线采集（把输出填入 BETA_OBSERVATION.md Day 1 行）
-d1q "SELECT 'job_runs' AS t, COUNT(*) AS n FROM job_runs UNION ALL SELECT 'market_ticker', COUNT(*) FROM market_ticker UNION ALL SELECT 'provider_call_log', COUNT(*) FROM provider_call_log UNION ALL SELECT 'circuit_breaker_state', COUNT(*) FROM circuit_breaker_state UNION ALL SELECT 'incident_log', COUNT(*) FROM incident_log UNION ALL SELECT 'resource_usage_sample', COUNT(*) FROM resource_usage_sample UNION ALL SELECT 'ledger_entry', COUNT(*) FROM ledger_entry UNION ALL SELECT 'sim_order', COUNT(*) FROM sim_order UNION ALL SELECT 'position', COUNT(*) FROM position;"
+#    注意：SQLite 对 compound SELECT 项数有限制，9 张表须用标量子查询，勿用 9 段 UNION ALL
+d1q "SELECT (SELECT count(*) FROM job_runs) AS job_runs, (SELECT count(*) FROM market_ticker) AS market_ticker, (SELECT count(*) FROM provider_call_log) AS provider_call_log, (SELECT count(*) FROM circuit_breaker_state) AS circuit_breaker_state, (SELECT count(*) FROM incident_log) AS incident_log, (SELECT count(*) FROM resource_usage_sample) AS resource_usage_sample, (SELECT count(*) FROM ledger_entry) AS ledger_entry, (SELECT count(*) FROM sim_order) AS sim_order, (SELECT count(*) FROM position) AS position;"
 curl -sS "$WORKER_URL/health"
 ```
 
