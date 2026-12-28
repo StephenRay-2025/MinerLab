@@ -130,6 +130,9 @@ Worker Secret `TRIGGER_SECRET` 与 GitHub Secret `MEMELAB_TRIGGER_SECRET` 必须
   ```
 - GitHub：`StephenRay-2025/MinerLab` → Settings → Secrets and variables → Actions → New repository secret → `MEMELAB_TRIGGER_SECRET`。
 - 禁止把密钥写入代码库、`.dev.vars`、日志或提交信息；轮换时两侧必须同步更新。
+- **缺失表现（2026-12-28 实测）**：若 GitHub `MEMELAB_TRIGGER_SECRET` 未设置而 `MEMELAB_WORKER_URL` 已设置，每个 cron 都会在 `Call signed Worker trigger endpoint` 步骤报 `##[error]MEMELAB_WORKER_URL / MEMELAB_TRIGGER_SECRET not configured` 并 exit 1；因 6 条 cron 每 5 分钟至少触发一次，失败记录会持续累积。此时 Worker 本身与 `/health` 正常，D1 无新增任务数据。
+- **止血**：通过 GitHub API `PUT /repos/StephenRay-2025/MinerLab/actions/workflows/468746976/disable` 可将工作流置为 `disabled_manually`，阻止失败刷屏；注意 `/enable` 端点即使传 `{"enabled":false}` 也不会停用，必须使用 `/disable`。
+- **恢复**：两侧写入同值密钥后，通过 `PUT /repos/StephenRay-2025/MinerLab/actions/workflows/468746976/enable` 恢复调度（或在 Actions 页启用工作流），再按 §6.4 执行 `task=market` 烟测。
 
 ### 6.4 生产烟测清单（密钥与 Access 就绪后执行）
 
