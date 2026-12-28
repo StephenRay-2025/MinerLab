@@ -7,7 +7,7 @@
 已由 agent 直接执行并取证，无需重复运行：
 
 - **#74**：Access 拦截 302（`/api/v1/system/info`、`/dashboard/`、`/`、`/openapi.json`）、`/health` 200、未签名 `/api/internal/trigger` 401；D1 基线 `job_runs=2`、`market_ticker=3`、`provider_call_log=6`、`circuit_breaker_state=2`、`incident_log=0`、`resource_usage_sample=0`、`ledger_entry=0`、`sim_order=0`、`position=0`；`job_runs` 2 条均 `success`（`market-ticker-collection`、`system-health-probe`）；`/health` `healthySources=3`、`downSources=2`、`recentJobRuns=2`。基线 SQL 已修正为标量子查询（9 段 `UNION ALL` 会触发 SQLite `too many terms in compound SELECT`）。
-- **#77**：远程 D1 导出成功，快照 SHA-256 `685279b3fcd4ec8134a97ba747f05ad09d1f7f21e64dde248f54c2323c267f00`；本地真实 D1 备份恢复集成测试 `hardening-service.test.ts` 6 用例全绿。隔离恢复与逐表比对待按 `BACKUP_RESTORE.md` §3 完成后关闭 K05。
+- **#77（已闭环，K05 已关闭）**：远程 D1 导出成功，快照 SHA-256 `685279b3fcd4ec8134a97ba747f05ad09d1f7f21e64dde248f54c2323c267f00`；本地真实 D1 备份恢复集成测试 `hardening-service.test.ts` 6 用例全绿；导出 SQL 在独立本地 D1（`/tmp/drill-d1`）恢复后逐表行数与生产基线一致（8/2/3/6/2/0/0），唯一 `DELETE` 仅作用于隔离实例 `sqlite_sequence`，生产库未改动。
 - **#78**：K03 定位在 `apps/worker/src/services/trading-service.ts:176`（SELL 锁仓位由撮合时处理）与 `:221–234`（撮合时用 `prevAmount` 计算）；交易单测与集成测试 18 用例全绿；`source_status` 3 healthy / 2 down，`provider_call_log` 失败 3 条均为 `EXCHANGE_NOT_AVAILABLE`（binance 2、geckoterminal 1）；已触发 `egress-probe` 复测（run `52263134902` success，`ok=2 failed=3`：Bitget 200 279ms、Solana RPC 200 94ms，Binance 2 项与 GeckoTerminal 仍 `EXCHANGE_NOT_AVAILABLE`）。
 
 **仅剩用户浏览器侧物理不可自取项**：用 `tishaheen988@gmail.com` 完成 Access 邮箱一次性验证码登录，确认 `/dashboard/` 页面加载且同源 `/api/v1/overview` 返回 200；该邮箱 OTP 凭据不在 agent 可访问范围内。
