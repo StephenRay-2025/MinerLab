@@ -113,13 +113,16 @@ git -C <本地 MemeLab 目录> push -u origin main --tags
 
 ### 6.2 Cloudflare Access 启用（生产管理 API 前置）
 
-当前账户 Access 尚未启用（Account Access API 返回 `access.api.error.not_enabled`），生产 `/api/v1/*` 与 `/` `/openapi.json` 处于 fail-closed 状态（无 `Cf-Access-Authenticated-User-Email` 断言头即 401/403）。启用步骤：
+**当前状态（2026-12-28 12:36 GMT+8）：已配置并生效。** 应用 `68981f47-d30d-48ac-8a11-36d9fd0ed0f0`（domain `minerlab.tishaheen988.workers.dev`）、策略 `Allow Owner`（Include Email `tishaheen988@gmail.com`）、4 条公开路径覆盖；未登录 `/api/v1/system/info`、`/dashboard/`、`/`、`/openapi.json` 返回 302 + `CF_AppSession` + `Www-Authenticate: Cloudflare-Access`，`/health` 200，Actions `task=health` 202。未在 Account API 配置前的 fail-closed 行为由 Worker 侧 `middleware/auth.ts` 承担（无 `Cf-Access-Authenticated-User-Email` 断言头即 401/403）。
+
+配置步骤（供复盘或重建）：
 
 1. Cloudflare Dashboard → **Zero Trust → Access controls → Enable Access**（账户级一次性开启，免费方案最多 50 用户）。
 2. 因生产域名为 `workers.dev` 子域（不在账户 DNS zone 内），优先在 **Workers & Pages → `minerlab` → Access** 启用 **Protect this Worker behind Access**，Scope 选 **All traffic**；或在 **Zero Trust → Access controls → Applications → Create new application → Self-hosted and private** 中将 `minerlab.tishaheen988.workers.dev` 以自定义输入方式添加为 public hostname。
 3. 配置 Access Policy：**Allow**，Include 选 **Emails** 并填所有者邮箱（或邮箱域）；默认拒绝其余访问。Cloudflare Access 在边缘剥离客户端伪造的 `Cf-Access-Authenticated-User-Email` 并注入真实身份，Worker 侧 `middleware/auth.ts` 只需校验该断言头存在。
 4. **必须配置公开路径覆盖（Public path overrides）**：在对应 Access 应用的 **Destinations → Public path overrides → Manage public paths** 添加 `/health`、`/api/internal/trigger`、`/api/internal/trigger/state`、`/api/internal/ingest`（精确路径，不带隐式通配符），Apply 后保存应用。否则 GitHub Actions 的 HMAC 签名回推与内部触发会被 Access 登录页拦截，定时调度再度失败。
-5. 验证：未登录 `/api/v1/system/info` 与 `/dashboard/` 被 Access 拦截；经 Access 登录后 `/dashboard/` 加载且同源 `/api/v1/overview` 返回 200；`/health` 无登录提示返回 200，Actions `task=health` 仍返回 202。
+5. 验证：未登录 `/api/v1/system/info` 与 `/dashboard/` 被 Access 拦截（302 + `CF_AppSession`）；经 Access 登录后 `/dashboard/` 加载且同源 `/api/v1/overview` 返回 200；`/health` 无登录提示返回 200，Actions `task=health` 仍返回 202。
+6. **坑位记录**：Dashboard 的 Path 字段若残留字面 `/A`，会被保存为 `minerlab.tishaheen988.workers.dev/A`，Access 仅保护 `/A` 路径而生产接口仍直达 Worker；须确保 `domain`、`self_hosted_domains`、`destinations[0].uri` 均为精确主机名 `minerlab.tishaheen988.workers.dev`。可用 `PUT /accounts/{account_id}/access/apps/{app_id}` 修正（需 `Access: Apps and Policies Write` 权限）。
 
 烟测实测结论见 `docs/phases/v0.9.0/PRODUCTION_SMOKE_REPORT.md`。
 

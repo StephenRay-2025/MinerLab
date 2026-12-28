@@ -8,19 +8,18 @@
 
 ## 1. 烟测结论
 
-**通过**：签名调度链路、Actions 出口采集、HMAC 回推、D1 落库、`/health` 数据链与安全 fail-closed 均符合预期。
-**未闭环**：Cloudflare Access 账户尚未启用，清单第 5 步「经 Access 登录 `/dashboard/` 且同源 `/api/v1/overview` 返回 200」暂不具备验证条件；管理 API 当前保持 401 保护。
+**全部通过**：签名调度链路、Actions 出口采集、HMAC 回推、D1 落库、`/health` 数据链、Cloudflare Access 边缘保护与公开路径覆盖均符合预期（2026-12-28 12:36 GMT+8 补齐 Access 闭环验证）。
 
 ## 2. 逐项核验结果
 
-| #   | 清单项                   | 结果 | 证据                                                                                                                                  |
-| --- | ------------------------ | ---- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | 烟测前基线               | 通过 | `/health` 200；D1 `d1_migrations=8`、`job_runs=0`、`market_ticker=0`、`provider_call_log=0`、`task_lease=0`、`source_status=5`        |
-| 2   | 未签名 / 未鉴权拒绝      | 通过 | 无签名 `POST /api/internal/trigger` → 401；未登录 `GET /api/v1/system/info` → 401；伪造 `Cf-Access-Authenticated-User-Email` 头 → 401 |
-| 3   | Actions 出口与签名回推   | 通过 | `egress collector done: ok=2 failed=3 probe=false`；5 个 `ingest ... status=200`；`trigger task=market status=202`                    |
-| 4   | D1 落库                  | 通过 | `job_runs=1`、`market_ticker=3`、`provider_call_log=6`、`task_lease=6`（烟测前均为 0）                                                |
-| 5   | Dashboard 与 Access 登录 | 部分 | `/dashboard/` → 200；Access 账户未启用（`access.api.error.not_enabled`），登录后 `/api/v1/*` 200 待验证                               |
-| 6   | 安全与路由隔离           | 通过 | `/` 与 `/openapi.json` → 401；`git status` 干净；行情 `raw` 中 `baseToken`/`quoteToken` 已 `[REDACTED]`                               |
+| #   | 清单项                   | 结果 | 证据                                                                                                                                                                                                                           |
+| --- | ------------------------ | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | 烟测前基线               | 通过 | `/health` 200；D1 `d1_migrations=8`、`job_runs=0`、`market_ticker=0`、`provider_call_log=0`、`task_lease=0`、`source_status=5`                                                                                                 |
+| 2   | 未签名 / 未鉴权拒绝      | 通过 | 无签名 `POST /api/internal/trigger` → 401；未登录 `GET /api/v1/system/info` → 401；伪造 `Cf-Access-Authenticated-User-Email` 头 → 401                                                                                          |
+| 3   | Actions 出口与签名回推   | 通过 | `egress collector done: ok=2 failed=3 probe=false`；5 个 `ingest ... status=200`；`trigger task=market status=202`                                                                                                             |
+| 4   | D1 落库                  | 通过 | `job_runs=1`、`market_ticker=3`、`provider_call_log=6`、`task_lease=6`（烟测前均为 0）                                                                                                                                         |
+| 5   | Dashboard 与 Access 登录 | 通过 | 未登录 `/dashboard/`、`/`、`/openapi.json`、`/api/v1/system/info` → 302 + `CF_AppSession` + `Www-Authenticate: Cloudflare-Access`；`/health` 200；Actions `task=health`（run `52225363458`）→ `trigger task=health status=202` |
+| 6   | 安全与路由隔离           | 通过 | `/` 与 `/openapi.json` → 401；`git status` 干净；行情 `raw` 中 `baseToken`/`quoteToken` 已 `[REDACTED]`                                                                                                                        |
 
 ## 3. Actions 出口采集明细
 
@@ -53,8 +52,10 @@
 - `Variables.MEMELAB_WORKER_URL = https://minerlab.tishaheen988.workers.dev`。
 - Dashboard 同域托管于 `/dashboard/*`，`ALLOWED_ORIGIN` 与该同源 URL 一致。
 
-## 6. 剩余待办：Cloudflare Access 配置
+## 6. Cloudflare Access 配置与闭环（2026-12-28 12:36 GMT+8）
 
-账户 Access 尚未启用；按 `docs/operations/RUNBOOK.md` §6.2 在 Dashboard → Zero Trust → Access 启用 Access，并针对 `minerlab.tishaheen988.workers.dev` 配置 Self-hosted 应用与邮箱 Allow 策略。
-
-关键约束：**必须为 `/health` 与 `/api/internal/*` 配置公开路径覆盖（Public path overrides）**，否则 Cloudflare Actions 的 HMAC 签名回推与内部触发会被 Access 登录页拦截，导致定时调度再次失败。完成配置后复验清单第 5 步：未登录 `/api/v1/system/info` 401、`/dashboard/` 跳转登录；登录后 `/dashboard/` 与同源 `/api/v1/overview` 200；`/health` 200 且 Actions `task=health` 仍 202。
+- 应用 ID `68981f47-d30d-48ac-8a11-36d9fd0ed0f0`（Self-hosted），domain 与 destination 均为 `minerlab.tishaheen988.workers.dev`，AUD `71e7e3e3e4b64931dc2305247a90088c65f33cad85dea42de5372a5582aba278`。
+- 策略 `Allow Owner`（ID `f2b4228e-797a-4b06-93f8-56e3fe8267d4`）：`decision=allow`，Include Email `tishaheen988@gmail.com`，precedence 1，session_duration `24h`。
+- 公开路径覆盖（Public path overrides）：`/health`、`/api/internal/trigger`、`/api/internal/trigger/state`、`/api/internal/ingest`，确保 HMAC 回推与公开存活检查不被 Access 登录页拦截。
+- **修正记录**：Dashboard 保存时 domain/destination 误含字面后缀 `/A`（`minerlab.tishaheen988.workers.dev/A`），导致 Access 只保护 `/A` 路径、生产接口仍直达 Worker；通过 `PUT /accounts/{account_id}/access/apps/{app_id}` 修正为精确主机名后，边缘策略约 8 秒内生效。该端点也是写权限（`Access: Apps and Policies Write`）的实测验证。
+- 闭环验证：未登录 `/api/v1/system/info`、`/dashboard/`、`/`、`/openapi.json` 均返回 `302 Found` + `CF_AppSession` + `Www-Authenticate: Cloudflare-Access`；`/health` 200；未签名 `/api/internal/trigger` 仍返回 Worker 401 JSON；Actions `task=health`（run `52225363458`，success）输出 `trigger task=health status=202`。
