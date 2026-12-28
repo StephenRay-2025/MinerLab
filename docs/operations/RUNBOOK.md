@@ -115,10 +115,13 @@ git -C <本地 MemeLab 目录> push -u origin main --tags
 
 当前账户 Access 尚未启用（Account Access API 返回 `access.api.error.not_enabled`），生产 `/api/v1/*` 与 `/` `/openapi.json` 处于 fail-closed 状态（无 `Cf-Access-Authenticated-User-Email` 断言头即 401/403）。启用步骤：
 
-1. Cloudflare Dashboard → **Zero Trust → Access → Enable Access**（账户级一次性开启）。
-2. 创建 Access Application：类型 **Self-hosted**，域名 `minerlab.tishaheen988.workers.dev`，覆盖整个主机（含 `/dashboard/` 与 `/api/v1/*`）。
-3. 配置 Access Policy：仅允许指定邮箱或邮箱域访问；无需 Accept 请求头转发规则（Cloudflare Access 默认剥离客户端伪造的 `Cf-Access-Authenticated-User-Email` 并注入真实身份）。
-4. 验证：未登录访问 `/api/v1/system/info` 应 401；经 Access 登录后 `/dashboard/` 可加载且同源 `/api/v1/*` 返回 200；`/health` 与 `/api/internal/*` 不受 Access 拦截（内部端点用 HMAC 签名）。
+1. Cloudflare Dashboard → **Zero Trust → Access controls → Enable Access**（账户级一次性开启，免费方案最多 50 用户）。
+2. 因生产域名为 `workers.dev` 子域（不在账户 DNS zone 内），优先在 **Workers & Pages → `minerlab` → Access** 启用 **Protect this Worker behind Access**，Scope 选 **All traffic**；或在 **Zero Trust → Access controls → Applications → Create new application → Self-hosted and private** 中将 `minerlab.tishaheen988.workers.dev` 以自定义输入方式添加为 public hostname。
+3. 配置 Access Policy：**Allow**，Include 选 **Emails** 并填所有者邮箱（或邮箱域）；默认拒绝其余访问。Cloudflare Access 在边缘剥离客户端伪造的 `Cf-Access-Authenticated-User-Email` 并注入真实身份，Worker 侧 `middleware/auth.ts` 只需校验该断言头存在。
+4. **必须配置公开路径覆盖（Public path overrides）**：在对应 Access 应用的 **Destinations → Public path overrides → Manage public paths** 添加 `/health`、`/api/internal/trigger`、`/api/internal/trigger/state`、`/api/internal/ingest`（精确路径，不带隐式通配符），Apply 后保存应用。否则 GitHub Actions 的 HMAC 签名回推与内部触发会被 Access 登录页拦截，定时调度再度失败。
+5. 验证：未登录 `/api/v1/system/info` 与 `/dashboard/` 被 Access 拦截；经 Access 登录后 `/dashboard/` 加载且同源 `/api/v1/overview` 返回 200；`/health` 无登录提示返回 200，Actions `task=health` 仍返回 202。
+
+烟测实测结论见 `docs/phases/v0.9.0/PRODUCTION_SMOKE_REPORT.md`。
 
 ### 6.3 生产签名密钥配置（所有者执行）
 
