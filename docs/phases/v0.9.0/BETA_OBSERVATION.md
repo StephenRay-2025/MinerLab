@@ -58,3 +58,48 @@
 - 是否满足「资源消耗符合已确认免费额度」：—（待 Beta 运行）
 - 是否存在无法解释的账户差异：—（待 Beta 运行）
 - 值班人 / 复核人 / 日期：—（待 Beta 运行）
+
+## 待办清单与执行节奏（2026-12-28 排期）
+
+### 前置就绪（已完成）
+
+- [x] 生产 D1 `memelab-db` 8 段迁移、Workers Builds 自动部署、同域 Dashboard `/dashboard/`
+- [x] 共享签名密钥 `TRIGGER_SECRET` / `MEMELAB_TRIGGER_SECRET` 与 GitHub Actions 外部调度（ADR-0009）
+- [x] Actions 出口采集与 HMAC 回推（ADR-0010），生产烟测通过（见 `PRODUCTION_SMOKE_REPORT.md`）
+- [x] Cloudflare Access 策略生效：`Allow Owner` 邮箱策略 + 4 条公开路径覆盖
+
+### Day 1 启动待办（2026-12-28）
+
+- [ ] 经 Access 登录 `https://minerlab.tishaheen988.workers.dev/dashboard/`，确认页面加载且同源 `/api/v1/overview` 返回 200
+- [ ] 记录 Day 1 基线：D1 `job_runs`、`circuit_breaker_state`、`incident_log`、`resource_usage_sample`、`ledger_entry`/`sim_order`/`position` 与 `/health` 响应
+- [ ] 在上方观察表填写 Day 1 真实观测值（禁止留空或补造）
+
+### 每日待办（Day 1–30，逐日勾选）
+
+- [ ] 在观察表新增一行，按「记录口径」逐项填写 9 个字段；`status='skipped'`（熔断/安全暂停主动跳过）不计入失败，但须记录跳过次数与原因
+- [ ] 核验当日 `Scheduler` 各 cron 成功率与失败 `error_code`（GitHub Actions runs + D1 `job_runs` 交叉确认）
+- [ ] 核验 `circuit_breaker_state` 的 `OPEN` 次数与 `CIRCUIT_OPEN` 事件、`incident_log` 的 `PAUSE`/`RESUME`/`RATE_LIMIT` 新增条数
+- [ ] 核验 `resource_usage_sample` 的 `duration_ms` 峰值、D1 读写行数与 `external_calls` 合计，对照免费额度
+- [ ] 对账纯模拟账户：`ledger_entry` / `sim_order` / `position` 无无法解释差异；发现差异立即升级并暂停
+- [ ] 记录 `/health` 的 `status` 与 `checkedAt`（不得包含密钥或堆栈）
+
+确定性采集命令示例（远程 D1，按当日日期替换条件）：
+
+```bash
+CLOUDFLARE_API_TOKEN='<令牌>' CLOUDFLARE_ACCOUNT_ID='0a01ea744880169edf9649caced08081' \
+  pnpm --filter @memelab/worker exec wrangler d1 execute memelab-db --remote \
+  --command "SELECT status, count(*) AS n FROM job_runs WHERE started_at >= <当日零点毫秒> GROUP BY status"
+```
+
+### 里程碑待办
+
+- [ ] **Day 7（最小判定窗口）**：累计满 7 天真实记录，给出阶段结论；少于 7 天不得判定稳定性达标
+- [ ] **Day 30（建议窗口）**：填写「阶段结论」全部 5 项，附日志摘要、事件 ID、D1 查询结果作为原始证据，作为 v1.0.0 Stable 发布门槛依据
+
+### 并行待办（v1.0.0 前置）
+
+- [ ] 生产 D1 远程备份恢复演练（`docs/operations/BACKUP_RESTORE.md`，关闭 v0.9.0 K05）
+- [ ] 评估并修复 v0.6.0 K03（SELL 未校验实际持仓充足性）
+- [ ] 决策 Actions 出口仍失败的 `binance` / `geckoterminal` 是否收敛目标或另开 ADR 评估付费源（策略 D）
+
+**纪律**：严禁填入未实际发生的观测值；所有结论必须可追溯到当日原始证据。
