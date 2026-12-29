@@ -562,6 +562,36 @@ describe("G1 multi-asset provider failure honesty", () => {
     ).rejects.toBeInstanceOf(SymbolNotFound);
   });
 
+  it("sends browser-like headers to pass SafeTrade Cloudflare check", async () => {
+    let seenHeaders: HeadersInit | undefined;
+    const ticker = await safetradeProvider.fetchTicker({
+      ...makeProviderRequest(
+        async (_input, init) => {
+          seenHeaders = init?.headers;
+          return jsonResponse({
+            id: "pearlusdt",
+            name: "PEARL/USDT",
+            base_unit: "pearl",
+            quote_unit: "usdt",
+            last: "1.3203",
+            open: "1.3352",
+            high: "1.38",
+            low: "1.3",
+            volume: "685232.63",
+            amount: "510815.18",
+          });
+        },
+        { now: () => NOW },
+      ),
+      symbol: "PRL/USDT",
+    });
+    expect(ticker).toMatchObject({ symbol: "PEARL/USDT", last: 1.3203 });
+    expect(seenHeaders).toMatchObject({
+      "User-Agent": expect.stringContaining("Mozilla/5.0"),
+      Accept: "application/json",
+    });
+  });
+
   it("redacts raw upstream payloads and passes browser headers where required", async () => {
     let seenHeaders: HeadersInit | undefined;
     const fetchImpl = async (_input: string | URL | Request, init?: RequestInit) => {

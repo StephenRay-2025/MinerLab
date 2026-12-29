@@ -19,6 +19,18 @@ import {
 
 /** SafeTrade 官方公开 REST API（https://safetrade.com/api，Swagger 1.0 / Base URL safe.trade/api/v2）。 */
 const BASE = "https://safe.trade/api/v2/trade/public/tickers";
+
+/**
+ * SafeTrade 公开端点受 Cloudflare 人机校验保护：默认 fetch UA 会返回 403
+ * （本地与 GitHub Actions 出口均实测复现）；浏览器 UA + JSON Accept 返回 200。
+ * 仅声明请求头，不涉及凭据或付费依赖。
+ */
+const SAFETRADE_HEADERS: Readonly<Record<string, string>> = {
+  "User-Agent":
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+  Accept: "application/json",
+  "Accept-Language": "en-US,en;q=0.9",
+};
 const SOURCE = "safetrade" as const;
 const ASSET_CLASS = "crypto_spot" as const;
 
@@ -101,6 +113,7 @@ export const safetradeProvider: Provider = {
         `${BASE}/${encodeURIComponent(market)}`,
         req.fetch,
         multiAssetHttpOptions(req, SOURCE),
+        { headers: { ...SAFETRADE_HEADERS } },
       );
     } catch (err) {
       if (err instanceof ExchangeNotAvailable && err.status === 404) {
