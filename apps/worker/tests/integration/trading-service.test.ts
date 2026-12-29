@@ -122,6 +122,37 @@ describe("trading service (real D1)", () => {
     expect(orders?.n).toBe(0);
   });
 
+  it("K03: selling more than actual position is rejected without creating an order or negative position", async () => {
+    const first = await submitSimOrder(buyInput("buy-before-sell"), {
+      db: env.DB,
+      now: () => NOW,
+    });
+    expect(first.order?.status).toBe("FILLED");
+
+    const oversell = await submitSimOrder(
+      {
+        ...buyInput("oversell"),
+        side: "SELL",
+        price: 110,
+        amount: 11,
+        orderBook: [[110, 100]],
+      },
+      { db: env.DB, now: () => NOW + 1 },
+    );
+    expect(oversell.reason).toBe("INSUFFICIENT_POSITION");
+    expect(oversell.order).toBeNull();
+    expect(oversell.match).toBeNull();
+
+    const snapshot = await accountSnapshot(env.DB, ACCOUNT);
+    expect(snapshot.positions[0]?.amount).toBe(10);
+    const orders = await env.DB.prepare("SELECT COUNT(*) AS n FROM sim_order").first<{
+      n: number;
+    }>();
+    expect(orders?.n).toBe(1);
+    const recon = await reconcileAccount(env.DB, ACCOUNT);
+    expect(recon.consistent).toBe(true);
+  });
+
   it("AMM scope works and no real trading code path is invoked", async () => {
     const result = await submitSimOrder(
       {

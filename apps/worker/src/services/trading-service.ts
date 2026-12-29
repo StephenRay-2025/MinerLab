@@ -149,10 +149,15 @@ export async function submitSimOrder(
     return { order: null, match: null, duplicate: false, reason: "INVALID_ORDER" };
   }
 
-  // 基础前提：预算充足性（BudgetChecker 先于风控），BUY 需有足够可用现金。
+  // 基础前提：预算充足性（BudgetChecker 先于风控）。
+  // BUY 需有足够可用现金；SELL 需有足够实际持仓（K03），不依赖撮合后仓位变负。
   const notional = input.price * input.amount;
   if (input.side === "BUY" && notional > account.cash) {
     return { order: null, match: null, duplicate: false, reason: "INSUFFICIENT_CASH" };
+  }
+  const position = await getPosition(db, input.accountId, input.tokenId);
+  if (input.side === "SELL" && (position?.amount ?? 0) < input.amount) {
+    return { order: null, match: null, duplicate: false, reason: "INSUFFICIENT_POSITION" };
   }
 
   // 风控检查（仓位限制用当前账户权益近似）。
@@ -217,8 +222,7 @@ export async function submitSimOrder(
     updatedAt: nowMs,
   };
 
-  // 仓位与已实现盈亏。
-  const position = await getPosition(db, input.accountId, input.tokenId);
+  // 仓位与已实现盈亏（复用前置持仓校验读取的快照）。
   const signed = input.side === "BUY" ? match.filledAmount : -match.filledAmount;
   const prevAmount = position?.amount ?? 0;
   const newAmount = prevAmount + signed;

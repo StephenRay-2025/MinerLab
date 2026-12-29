@@ -27,6 +27,7 @@
 - [x] 规避措施已落实：仓位限制风控（maxPositionPct）与对账测试覆盖正常路径；影子运行不产生真实风险
 - [x] 后续版本已规划：v0.8.0 回测与 v0.9.0 加固阶段补齐持仓校验
 - [x] 判定：不阻塞 v0.6.0 验收（纯模拟环境）
+- [x] **已关闭（2026-12-29）**：`trading-service.ts` 在风控前新增 `position.amount < input.amount` 校验并返回稳定错误码 `INSUFFICIENT_POSITION`，新增真实 D1 集成测试 `K03: selling more than actual position is rejected`，全仓 179 用例全绿。
 
 ## K04 — 重放工具仅读审计序列（影响：低）
 
