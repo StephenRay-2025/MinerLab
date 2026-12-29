@@ -10,6 +10,7 @@
 import { getProvider, toProviderError } from "../src/providers";
 import { allEgressCollectionTargets } from "../src/providers/availability";
 import { buildSigningString, computeHmacSha256 } from "../src/trigger/signature";
+import { curlFetch } from "./curl-fetch";
 
 const INGEST_PATH = "/api/internal/ingest";
 const TIMEOUT_MS = 20_000;
@@ -54,7 +55,8 @@ async function main(): Promise<void> {
     try {
       const ticker = await getProvider(target.source).fetchTicker({
         symbol: target.symbol,
-        fetch,
+        // SafeTrade 的 Cloudflare 按 TLS 指纹拦截 Node/undici；curl 传输在相同出口 IP 下返回 200。
+        fetch: target.source === "safetrade" ? curlFetch : fetch,
         now: Date.now,
         timeoutMs: TIMEOUT_MS,
       });
