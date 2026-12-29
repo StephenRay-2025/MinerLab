@@ -53,7 +53,7 @@ describe("G1 multi-asset persistence (real D1)", () => {
     const status = await env.DB.prepare(
       "SELECT COUNT(*) AS total, COUNT(DISTINCT asset_class) AS classes FROM source_status",
     ).first<{ total: number; classes: number }>();
-    expect(Number(status?.total)).toBe(13);
+    expect(Number(status?.total)).toBe(14);
     expect(Number(status?.classes)).toBe(4);
 
     const specInsert = await env.DB.prepare(

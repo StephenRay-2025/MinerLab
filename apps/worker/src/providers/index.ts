@@ -11,10 +11,11 @@ import { geckoterminalProvider } from "./geckoterminal";
 import { mexcProvider } from "./mexc";
 import { okxOptionsProvider } from "./okx-options";
 import { solanaRpcProvider } from "./solana-rpc";
+import { twelveDataProvider } from "./twelve-data";
 import type { Provider } from "./types";
 import { yahooFinanceProvider } from "./yahoo-finance";
 
-/** 全部只读 Provider 注册表（ADR-0001 + ADR-0011，13 个源 / 4 类资产）。 */
+/** 全部只读 Provider 注册表（ADR-0001 + ADR-0011，14 个源 / 4 类资产）。 */
 export const providers: Record<SourceId, Provider> = {
   binance: binanceProvider,
   bitget: bitgetProvider,
@@ -25,6 +26,7 @@ export const providers: Record<SourceId, Provider> = {
   bitget_futures: bitgetFuturesProvider,
   yahoo_finance: yahooFinanceProvider,
   cnbc_quote: cnbcQuoteProvider,
+  twelve_data: twelveDataProvider,
   deribit: deribitProvider,
   okx_options: okxOptionsProvider,
   gateio: gateioProvider,
@@ -58,4 +60,5 @@ export { geckoterminalProvider } from "./geckoterminal";
 export { mexcProvider } from "./mexc";
 export { okxOptionsProvider } from "./okx-options";
 export { solanaRpcProvider } from "./solana-rpc";
+export { twelveDataProvider } from "./twelve-data";
 export { yahooFinanceProvider } from "./yahoo-finance";

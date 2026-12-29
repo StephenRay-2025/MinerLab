@@ -20,6 +20,7 @@ import { parseTicker as parseDeribit } from "../../src/providers/deribit";
 import { parseTicker as parseGateio } from "../../src/providers/gateio";
 import { parseTicker as parseMexc } from "../../src/providers/mexc";
 import { parseTicker as parseOkx } from "../../src/providers/okx-options";
+import { parseTicker as parseTwelveData } from "../../src/providers/twelve-data";
 import { parseTicker as parseYahoo } from "../../src/providers/yahoo-finance";
 
 const NOW = 1_800_000_000_000;
@@ -153,6 +154,54 @@ describe("G1 multi-asset provider parsers (real upstream shapes)", () => {
     });
     expect(parseQuoteTime("2026-12-29T03:17:12.432-0500")).toBeGreaterThan(0);
     expect(parseQuoteTime("not-a-date")).toBeNull();
+
+    // 展示用时间字符串不可解析时以观测时刻兜底，不臆造价格或历史时间戳。
+    const cnbcFallback = parseCnbc(
+      {
+        FormattedQuoteResult: {
+          FormattedQuote: [
+            {
+              symbol: "AAPL",
+              exchange: "NASDAQ",
+              last: "343.76",
+              open: "0.00",
+              high: "0.00",
+              low: "0.00",
+              volume: "19,286,314",
+              last_time: "--",
+              curmktstatus: "REG_MKT",
+            },
+          ],
+        },
+      },
+      NOW,
+    );
+    expect(cnbcFallback).toMatchObject({ last: 343.76, timestamp: NOW, quality: "fresh" });
+    expect(parseQuoteTime("12/28/26 EST")).toBeGreaterThan(0);
+
+    const twelve = parseTwelveData(
+      {
+        symbol: "AAPL",
+        exchange: "NASDAQ",
+        currency: "USD",
+        datetime: "2026-12-28",
+        timestamp: NOW / 1000,
+        open: "346.92001",
+        high: "347.98999",
+        low: "342.70001",
+        close: "343.76001",
+        volume: "22979000",
+        status: "ok",
+      },
+      NOW,
+    );
+    expect(twelve).toMatchObject({
+      symbol: "AAPL",
+      source: "twelve_data",
+      assetClass: "equity",
+      last: 343.76001,
+      quality: "fresh",
+    });
   });
 
   it("parses option tickers from Deribit and OKX without synthesizing last price", () => {

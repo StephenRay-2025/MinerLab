@@ -103,6 +103,7 @@ export const MULTI_ASSET_EGRESS_TARGETS: readonly MultiAssetCollectionTarget[] =
   { source: "bitget_futures", symbol: "BTC/USDT", assetClass: "crypto_perp" },
   { source: "yahoo_finance", symbol: "AAPL", assetClass: "equity" },
   { source: "cnbc_quote", symbol: "AAPL", assetClass: "equity" },
+  { source: "twelve_data", symbol: "AAPL", assetClass: "equity" },
   { source: "deribit", symbol: "BTC-30DEC26-48000-C", assetClass: "derivative" },
   { source: "okx_options", symbol: "BTC-USD-261230-48000-C", assetClass: "derivative" },
 ];

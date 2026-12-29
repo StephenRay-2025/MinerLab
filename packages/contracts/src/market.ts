@@ -26,6 +26,7 @@ export const sourceIdSchema = z.enum([
   "bitget_futures",
   "yahoo_finance",
   "cnbc_quote",
+  "twelve_data",
   "deribit",
   "okx_options",
   "gateio",
@@ -46,6 +47,7 @@ export const SOURCE_ASSET_CLASS: Readonly<Record<SourceId, AssetClass>> = {
   bitget_futures: "crypto_perp",
   yahoo_finance: "equity",
   cnbc_quote: "equity",
+  twelve_data: "equity",
   deribit: "derivative",
   okx_options: "derivative",
 };
