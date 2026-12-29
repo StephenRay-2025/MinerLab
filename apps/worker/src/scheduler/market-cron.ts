@@ -3,6 +3,7 @@ import {
   blockedSources,
   EGRESS_COLLECTION_ENABLED,
 } from "../providers/availability";
+import { getSafetyPause } from "../repositories/hardening";
 import { markBlockedSources } from "../repositories/market-data";
 import type { CollectionTarget } from "../services/market-collector";
 import { collectTickers } from "../services/market-collector";
@@ -97,30 +98,40 @@ export async function runMarketCollection(
   // 系统级熔断：阈值 1（全源失败一次即打开）；按源熔断沿用默认阈值 3。
   const globalHardening = createHardeningService({
     db,
-    now: () => Date.now(),
+    now: () => now,
     circuitOptions: { ...DEFAULT_CIRCUIT_OPTIONS, failureThreshold: 1 },
   });
-  const sourceHardening = hardening ?? createHardeningService({ db, now: () => Date.now() });
+  const sourceHardening = hardening ?? createHardeningService({ db, now: () => now });
 
   try {
-    try {
-      await sourceHardening.assertTaskAllowed("COLLECTION");
-    } catch (err) {
-      if (err instanceof SafetyPauseError) {
-        run.status = "skipped";
-        run.errorCode = "SAFETY_PAUSE";
-        run.errorMessage = "Task skipped by safety pause";
-        run.skipped = targets.length;
-        return;
+    const pause = await getSafetyPause(db, now);
+    const circuitPause =
+      pause.active && pause.reason === `CIRCUIT_OPEN:${MARKET_GLOBAL_CIRCUIT_KEY}`;
+
+    // 人工暂停、状态不可用等暂停原因一律严格跳过。
+    if (!circuitPause) {
+      try {
+        await sourceHardening.assertTaskAllowed("COLLECTION");
+      } catch (err) {
+        if (err instanceof SafetyPauseError) {
+          run.status = "skipped";
+          run.errorCode = "SAFETY_PAUSE";
+          run.errorMessage = "Task skipped by safety pause";
+          run.skipped = targets.length;
+          return;
+        }
+        throw err;
       }
-      throw err;
     }
 
+    // 由本熔断触发的暂停：冷却期内仍按 SAFETY_PAUSE 跳过（零外部调用），
+    // 冷却到期时 checkCircuit 切 HALF_OPEN 并放行一次恢复探针，
+    // 避免「全源失败 → 全局暂停 → 采集跳过 → 永不探针」的自锁。
     const globalGate = await globalHardening.checkCircuit(MARKET_GLOBAL_CIRCUIT_KEY);
     if (!globalGate.allowed) {
       run.status = "skipped";
-      run.errorCode = "CIRCUIT_OPEN";
-      run.errorMessage = "Collection circuit open";
+      run.errorCode = circuitPause ? "SAFETY_PAUSE" : "CIRCUIT_OPEN";
+      run.errorMessage = circuitPause ? "Task skipped by safety pause" : "Collection circuit open";
       run.skipped = targets.length;
       return;
     }
@@ -147,7 +158,7 @@ export async function runMarketCollection(
     const results = await collectTickers({
       db,
       fetch: fetchImpl,
-      now: () => Date.now(),
+      now: () => now,
       targets: allowedTargets,
     });
     run.succeeded = results.filter((r) => r.ok).length;

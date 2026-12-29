@@ -73,6 +73,56 @@ describe("Beta preflight fixes", () => {
     expect(second?.error_code).toBe("SAFETY_PAUSE");
   });
 
+  it("P1-2 recovery: cooldown expiry allows HALF_OPEN probe and clears safety pause", async () => {
+    const failingFetch = (async () => {
+      throw new Error("simulated network failure");
+    }) as typeof fetch;
+    await runMarketCollection(env.DB, failingFetch, NOW, [
+      { source: "binance", symbol: "BTC/USDT" },
+    ]);
+    expect((await getSafetyPause(env.DB, NOW)).active).toBe(true);
+
+    // 冷却窗口内保持快速失败，零外部调用
+    let calls = 0;
+    const countingFetch = (async () => {
+      calls += 1;
+      throw new Error("simulated network failure");
+    }) as typeof fetch;
+    await runMarketCollection(env.DB, countingFetch, NOW + 59_000, [
+      { source: "binance", symbol: "BTC/USDT" },
+    ]);
+    expect(calls).toBe(0);
+    expect((await getSafetyPause(env.DB, NOW + 59_000)).active).toBe(true);
+
+    // 冷却到期后 HALF_OPEN 探针成功 → 熔断关闭、全局安全暂停解除
+    const okFetch = (async () =>
+      new Response(
+        JSON.stringify({
+          symbol: "BTCUSDT",
+          openPrice: "49000",
+          highPrice: "50000",
+          lowPrice: "48000",
+          lastPrice: "49500",
+          volume: "1000",
+          quoteVolume: "49500000",
+          bidPrice: "49490",
+          askPrice: "49510",
+          closeTime: NOW + 61_000,
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      )) as typeof fetch;
+    await runMarketCollection(env.DB, okFetch, NOW + 61_000, [
+      { source: "binance", symbol: "BTC/USDT" },
+    ]);
+    expect((await getSafetyPause(env.DB, NOW + 61_000)).active).toBe(false);
+    const circuit = await env.DB.prepare(
+      "SELECT state FROM circuit_breaker_state WHERE breaker_key = ?",
+    )
+      .bind(MARKET_GLOBAL_CIRCUIT_KEY)
+      .first<Record<string, unknown>>();
+    expect(circuit?.state).toBe("CLOSED");
+  });
+
   it("P1-3: /health degrades only when configured sources are all down", async () => {
     const service = createHardeningService({ db: env.DB, now: () => NOW });
     const initial = await service.getHealthReport();

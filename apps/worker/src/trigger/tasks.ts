@@ -81,7 +81,11 @@ export async function runTriggeredTask(
   };
 
   try {
-    await createHardeningService({ db, now: () => now }).assertTaskAllowed(TASK_CATEGORY[task]);
+    // market 的熔断与安全暂停守卫由 runMarketCollection 统一处理，
+    // 使冷却到期后的 HALF_OPEN 探针可穿透由该熔断触发的暂停并完成恢复。
+    if (task !== "market") {
+      await createHardeningService({ db, now: () => now }).assertTaskAllowed(TASK_CATEGORY[task]);
+    }
     await execute();
   } catch (err) {
     // 安全暂停是预期跳过；其他异常静默降级，由 job_runs / incident_log 记录，不向调度器返回 500。
