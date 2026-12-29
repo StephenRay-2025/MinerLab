@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   binanceFuturesProvider,
   bitgetFuturesProvider,
+  bitgetProvider,
   cnbcQuoteProvider,
   deribitProvider,
   gateioProvider,
@@ -277,6 +278,34 @@ describe("G1 multi-asset provider failure honesty", () => {
       gateioProvider.fetchTicker({
         ...makeProviderRequest(async () => jsonResponse([]), { now: () => NOW }),
         symbol: "PRL/BTC",
+      }),
+    ).rejects.toBeInstanceOf(SymbolNotFound);
+
+    await expect(
+      bitgetProvider.fetchTicker({
+        ...makeProviderRequest(
+          async () =>
+            jsonResponse(
+              { code: "40034", msg: "Parameter PRLBTC does not exist", data: null },
+              400,
+            ),
+          { now: () => NOW },
+        ),
+        symbol: "PRL/BTC",
+      }),
+    ).rejects.toBeInstanceOf(SymbolNotFound);
+
+    await expect(
+      bitgetProvider.fetchTicker({
+        ...makeProviderRequest(
+          async () =>
+            jsonResponse(
+              { code: "40034", msg: "Parameter QUANTUSUSDT does not exist", data: null },
+              400,
+            ),
+          { now: () => NOW },
+        ),
+        symbol: "QUANTUS/USDT",
       }),
     ).rejects.toBeInstanceOf(SymbolNotFound);
 

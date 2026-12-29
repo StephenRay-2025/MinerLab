@@ -8,7 +8,7 @@ import {
   type Ticker,
   type Trade,
 } from "@memelab/contracts";
-import { InvalidResponse } from "./errors";
+import { InvalidResponse, ProviderError, SymbolNotFound } from "./errors";
 import { fetchJson } from "./http";
 import { sanitizeRaw } from "./sanitize";
 import {
@@ -117,13 +117,22 @@ export const bitgetProvider: Provider = {
 
   async fetchTicker(req: TickerRequest): Promise<Ticker> {
     const symbol = normalizeSymbol(req.symbol).replace("/", "");
-    const env = await fetchJson<BitgetEnvelope<BitgetTicker[]>>(
-      `${BASE}/tickers?symbol=${encodeURIComponent(symbol)}`,
-      req.fetch,
-      httpOptions(req),
-    );
+    let env: BitgetEnvelope<BitgetTicker[]>;
+    try {
+      env = await fetchJson<BitgetEnvelope<BitgetTicker[]>>(
+        `${BASE}/tickers?symbol=${encodeURIComponent(symbol)}`,
+        req.fetch,
+        httpOptions(req),
+      );
+    } catch (err) {
+      // Bitget 现货 tickers 对未挂牌交易对（如 PRLBTC、QUANTUSUSDT）返回 HTTP 400 / code 40034。
+      // 400 在该端点仅表示symbol参数不存在，归一为稳定错误码 SYMBOL_NOT_FOUND，不伪造行情。
+      if (err instanceof ProviderError && err.status === 400) throw new SymbolNotFound(SOURCE);
+      throw err;
+    }
+    if (env && env.code !== "00000") throw new SymbolNotFound(SOURCE);
     const data = unwrap(env);
-    if (!Array.isArray(data) || data.length === 0) throw new InvalidResponse(SOURCE);
+    if (!Array.isArray(data) || data.length === 0) throw new SymbolNotFound(SOURCE);
     return { ...parseTicker(data[0], req.now()), raw: sanitizeRaw(data[0]) };
   },
 
