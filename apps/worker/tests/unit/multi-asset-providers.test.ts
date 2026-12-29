@@ -312,6 +312,65 @@ describe("G1 multi-asset provider parsers (real upstream shapes)", () => {
   });
 });
 
+describe("G1 asset-class-aware freshness", () => {
+  it("marks closed-market equity quotes stale instead of invalid while crypto keeps 5m stale window", () => {
+    const now = NOW;
+    const yesterday = now - 24 * 60 * 60 * 1000;
+    const equity = parseTwelveData(
+      {
+        symbol: "AAPL",
+        exchange: "NASDAQ",
+        currency: "USD",
+        datetime: "2026-12-28",
+        timestamp: yesterday / 1000,
+        open: "346.92",
+        high: "347.99",
+        low: "342.70",
+        close: "343.76",
+        volume: "22979000",
+        status: "ok",
+      },
+      now,
+    );
+    expect(equity.quality).toBe("stale");
+
+    const tooOld = parseTwelveData(
+      {
+        symbol: "AAPL",
+        exchange: "NASDAQ",
+        currency: "USD",
+        datetime: "2026-01-01",
+        timestamp: (now - 8 * 24 * 60 * 60 * 1000) / 1000,
+        open: "1",
+        high: "1",
+        low: "1",
+        close: "1",
+        volume: "1",
+        status: "ok",
+      },
+      now,
+    );
+    expect(tooOld.quality).toBe("invalid");
+
+    const crypto = parseMexc(
+      {
+        symbol: "ETHUSDT",
+        openPrice: "1500",
+        highPrice: "1600",
+        lowPrice: "1490",
+        lastPrice: "1555",
+        volume: "100",
+        quoteVolume: "155500",
+        bidPrice: "1554",
+        askPrice: "1556",
+        closeTime: yesterday,
+      },
+      now,
+    );
+    expect(crypto.quality).toBe("invalid");
+  });
+});
+
 describe("G1 multi-asset provider failure honesty", () => {
   it("maps unlisted pairs to SYMBOL_NOT_FOUND and empty last trades to NO_LAST_TRADE", async () => {
     await expect(

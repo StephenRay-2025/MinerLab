@@ -57,12 +57,20 @@ export interface TickerFields {
   impliedVolatility?: number | null;
 }
 
-/** 统一 Ticker 构造：校验 last 有效性并按时间戳评估质量。 */
+/**
+ * 股票非 24/7 交易：收盘后与周末最后交易日报价可达数日，应标 stale 而非 invalid；
+ * 超过 7 天（含长假与周末）才视为无效。虚拟币/永续/加密期权仍沿用 60s/300s。
+ */
+export const EQUITY_FRESH_MS = 15 * 60_000;
+export const EQUITY_STALE_MS = 7 * 24 * 60 * 60_000;
+
+/** 统一 Ticker 构造：校验 last 有效性并按资产类别时间戳评估质量。 */
 export function buildTicker(fields: TickerFields): Ticker {
   const last = decimal(fields.last);
   if (last == null || last <= 0) {
     throw new NoLastTrade(fields.source);
   }
+  const isEquity = fields.assetClass === "equity";
   return tickerSchema.parse({
     symbol: fields.symbol,
     source: fields.source,
@@ -77,7 +85,9 @@ export function buildTicker(fields: TickerFields): Ticker {
     quoteVolume: fields.quoteVolume ?? null,
     bid: fields.bid ?? null,
     ask: fields.ask ?? null,
-    quality: assessQuality(fields.timestamp, fields.now),
+    quality: isEquity
+      ? assessQuality(fields.timestamp, fields.now, EQUITY_FRESH_MS, EQUITY_STALE_MS)
+      : assessQuality(fields.timestamp, fields.now),
     raw: null,
     markPrice: fields.markPrice ?? null,
     fundingRate: fields.fundingRate ?? null,
