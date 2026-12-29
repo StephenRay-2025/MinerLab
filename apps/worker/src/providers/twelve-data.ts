@@ -48,7 +48,10 @@ interface TwelveDataQuote {
 }
 
 export function parseTicker(raw: TwelveDataQuote, now: number): Ticker {
-  if (!raw || !raw.symbol || raw.status === "error") throw new InvalidResponse(SOURCE);
+  if (raw?.status === "error") {
+    throw new InvalidResponse(SOURCE, `upstream: ${String(raw.message ?? "error").slice(0, 80)}`);
+  }
+  if (!raw || !raw.symbol) throw new InvalidResponse(SOURCE);
   return buildTicker({
     symbol: normalizeInstrumentSymbol(raw.symbol, ASSET_CLASS),
     source: SOURCE,

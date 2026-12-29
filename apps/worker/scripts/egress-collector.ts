@@ -86,6 +86,9 @@ async function main(): Promise<void> {
       console.log(
         `${target.assetClass.padEnd(13)} ${target.source.padEnd(16)} ${target.symbol.padEnd(28)} FAILED ${errorCode} ${durationMs}ms`,
       );
+      if (process.env.MEMELAB_EGRESS_DEBUG === "1" && err instanceof Error) {
+        console.log(`  debug ${target.source}: ${err.message.slice(0, 160)}`);
+      }
 
       if (!probeOnly) {
         const body = JSON.stringify({

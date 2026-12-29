@@ -58,7 +58,14 @@ export function parseQuoteTime(raw: string): number | null {
 
 export function parseTicker(payload: CnbcResponse, now: number): Ticker {
   const quote = payload.FormattedQuoteResult?.FormattedQuote?.[0];
-  if (!quote || !quote.symbol || !quote.last) throw new InvalidResponse(SOURCE);
+  if (!quote || !quote.symbol || !quote.last) {
+    throw new InvalidResponse(
+      SOURCE,
+      `missing quote fields: ${Object.keys(payload ?? {})
+        .slice(0, 6)
+        .join(",")}`,
+    );
+  }
   // 部分区域返回的 last_time 是展示用本地字符串（如 "12/28/26 EST"），不可解析时
   // 以观测时刻作为质量基准（与 Gate.io 处理一致），价格仍为上游真实发布值，绝不臆造。
   const timestamp = parseQuoteTime(quote.last_time) ?? now;

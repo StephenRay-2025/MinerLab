@@ -83,6 +83,8 @@ jobs:
 
       - name: Probe upstreams from Actions egress (no ingest)
         if: steps.resolve.outputs.task == 'egress-probe'
+        env:
+          MEMELAB_EGRESS_DEBUG: "1"
         run: pnpm --filter @memelab/worker egress:probe
 
       - name: Collect blocked sources from Actions egress and sign-ingest to Worker
@@ -90,6 +92,7 @@ jobs:
         env:
           MEMELAB_WORKER_URL: ${{ vars.MEMELAB_WORKER_URL }}
           MEMELAB_TRIGGER_SECRET: ${{ secrets.MEMELAB_TRIGGER_SECRET }}
+          MEMELAB_EGRESS_DEBUG: "1"
         run: |
           set -euo pipefail
           if [ -z "${MEMELAB_WORKER_URL:-}" ] || [ -z "${MEMELAB_TRIGGER_SECRET:-}" ]; then
