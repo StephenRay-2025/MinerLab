@@ -26,6 +26,7 @@
     "schema": "chanfana -o openapi.json",
     "test": "wrangler deploy --dry-run --env=\"\" && vitest run --config tests/vitest.config.mts",
     "egress:collect": "tsx scripts/egress-collector.ts",
-    "egress:probe": "tsx scripts/egress-collector.ts --probe"
+    "egress:probe": "tsx scripts/egress-collector.ts --probe",
+    "cross-asset:backtest": "tsx scripts/cross-asset-backtest.ts"
   }
 }

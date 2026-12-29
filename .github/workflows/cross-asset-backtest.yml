@@ -1,0 +1,36 @@
+name: Cross-Asset Backtest
+
+# #82 跨资产标准化回测（ADR-0012）：手动触发，从公共只读历史 K 线接口拉取四类资产真实日线，
+# 用 #81 策略注册表执行 3 策略 × 4 资产标准化回测并留存 JSON 报告。
+# 纯历史模拟：无密钥、无真实下单、不承诺收益。
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Run standardized cross-asset backtest
+        env:
+          CROSS_ASSET_REPORT_OUT: cross-asset-backtest-report.json
+        run: pnpm --filter @memelab/worker cross-asset:backtest
+      - name: Upload report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cross-asset-backtest-report
+          path: cross-asset-backtest-report.json

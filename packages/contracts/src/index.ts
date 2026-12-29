@@ -5,3 +5,4 @@ export * from "./signals";
 export * from "./trading";
 export * from "./backtest";
 export * from "./hardening";
+export * from "./strategy";

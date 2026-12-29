@@ -57,6 +57,12 @@ export interface BacktestEngineOptions {
   runId?: string;
   /** 报告生成时间戳；默认取 config.endTs 以保证可重复性。 */
   generatedAt?: number;
+  /** 自定义纯函数决策源（如策略注册表）；未提供时沿用 ADR-0004 Ring Score 口径。 */
+  strategyDecision?: (
+    candles: readonly OHLCV[],
+    index: number,
+    config: BacktestConfig,
+  ) => { action: "BUY" | "SELL" | null };
 }
 
 export interface BacktestRunResult {
@@ -198,7 +204,9 @@ export function runBacktest(
       const verdict = options.riskVerdictAt
         ? options.riskVerdictAt(ts)
         : (options.riskVerdict ?? "PASS");
-      const decision = reconstructDecision(ordered, i, config, weights, verdict);
+      const decision = options.strategyDecision
+        ? options.strategyDecision(ordered, i, config)
+        : reconstructDecision(ordered, i, config, weights, verdict);
       pending = decision.action ? { action: decision.action, signalTs: ts } : null;
     }
   }
