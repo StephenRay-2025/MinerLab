@@ -95,6 +95,11 @@ export const CRYPTO_PAIR_TARGETS: readonly MultiAssetCollectionTarget[] = [
   { source: "gateio", symbol: "ETH/USDT", assetClass: "crypto_spot" },
   { source: "mexc", symbol: "PRL/USDT", assetClass: "crypto_spot" },
   { source: "mexc", symbol: "ETH/USDT", assetClass: "crypto_spot" },
+  // SafeTrade 于 2026-10-18 将 PRL 更名为 PEARL，且挂牌 QUANTUS/USDT；
+  // 由 Provider 将 PRL/* 映射为 pearlusdt/pearlbtc，如实返回上游 PEARL 代码。
+  { source: "safetrade", symbol: "PRL/USDT", assetClass: "crypto_spot" },
+  { source: "safetrade", symbol: "PRL/BTC", assetClass: "crypto_spot" },
+  { source: "safetrade", symbol: "QUANTUS/USDT", assetClass: "crypto_spot" },
 ];
 
 export const MULTI_ASSET_EGRESS_TARGETS: readonly MultiAssetCollectionTarget[] = [

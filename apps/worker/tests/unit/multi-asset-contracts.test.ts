@@ -18,8 +18,8 @@ import { providersByAssetClass } from "../../src/providers";
 const REQUIRED_PAIRS = ["PRL/USDT", "PRL/BTC", "ETH/USDT", "QUANTUS/USDT"];
 
 describe("G1 multi-asset contracts (ADR-0011)", () => {
-  it("declares 15 sources across exactly 4 asset classes", () => {
-    expect(sourceIdSchema.options).toHaveLength(15);
+  it("declares 16 sources across exactly 4 asset classes", () => {
+    expect(sourceIdSchema.options).toHaveLength(16);
     expect(assetClassSchema.options).toEqual([
       "crypto_spot",
       "crypto_perp",
@@ -85,7 +85,7 @@ describe("G1 multi-asset contracts (ADR-0011)", () => {
       new Set(assetClassSchema.options),
     );
     // 旧策略 A/C 目标函数语义保持不变。
-    expect(allEgressCollectionTargets().length).toBe(22);
+    expect(allEgressCollectionTargets().length).toBe(25);
     const copy = cryptoPairTargets();
     copy[0].symbol = "MUTATED";
     expect(CRYPTO_PAIR_TARGETS[0].symbol).toBe("PRL/USDT");

@@ -1561,7 +1561,8 @@
                               "deribit",
                               "okx_options",
                               "gateio",
-                              "mexc"
+                              "mexc",
+                              "safetrade"
                             ]
                           },
                           "scope": {
@@ -1733,7 +1734,8 @@
                                 "deribit",
                                 "okx_options",
                                 "gateio",
-                                "mexc"
+                                "mexc",
+                                "safetrade"
                               ]
                             },
                             "interval": {

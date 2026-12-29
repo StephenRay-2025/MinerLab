@@ -10,6 +10,7 @@ import {
   mexcProvider,
   NoLastTrade,
   okxOptionsProvider,
+  safetradeProvider,
   SymbolNotFound,
   yahooFinanceProvider,
 } from "../../src/providers";
@@ -21,6 +22,7 @@ import { parseTicker as parseGateio } from "../../src/providers/gateio";
 import { parseTicker as parseMexc } from "../../src/providers/mexc";
 import { parseTicker as parseOkx } from "../../src/providers/okx-options";
 import { parseTicker as parseOkxSwap } from "../../src/providers/okx-swap";
+import { marketIdForSymbol, parseTicker as parseSafetrade } from "../../src/providers/safetrade";
 import { parseTicker as parseTwelveData } from "../../src/providers/twelve-data";
 import { parseTicker as parseYahoo } from "../../src/providers/yahoo-finance";
 
@@ -340,6 +342,67 @@ describe("G1 multi-asset provider parsers (real upstream shapes)", () => {
       quality: "fresh",
     });
   });
+
+  it("parses SafeTrade tickers and maps PRL alias to PEARL market ids", () => {
+    expect(marketIdForSymbol("PRL/USDT")).toBe("pearlusdt");
+    expect(marketIdForSymbol("PRL/BTC")).toBe("pearlbtc");
+    expect(marketIdForSymbol("QUANTUS/USDT")).toBe("quantususdt");
+
+    const pearl = parseSafetrade(
+      {
+        id: "pearlusdt",
+        name: "PEARL/USDT",
+        base_unit: "pearl",
+        quote_unit: "usdt",
+        avg_price: "1.3406",
+        high: "1.38",
+        last: "1.3203",
+        low: "1.3",
+        open: "1.3352",
+        price_change_percent: "-1.12%",
+        volume: "685232.63028491",
+        amount: "510815.1793",
+      },
+      NOW,
+    );
+    expect(pearl).toMatchObject({
+      symbol: "PEARL/USDT",
+      source: "safetrade",
+      assetClass: "crypto_spot",
+      timestamp: NOW,
+      open: 1.3352,
+      high: 1.38,
+      low: 1.3,
+      last: 1.3203,
+      volume: 510815.1793,
+      quoteVolume: 685232.63028491,
+      quality: "fresh",
+    });
+
+    const quantus = parseSafetrade(
+      {
+        id: "quantususdt",
+        name: "QUANTUS/USDT",
+        base_unit: "quantus",
+        quote_unit: "usdt",
+        avg_price: "16.522",
+        high: "17.221",
+        last: "15.808",
+        low: "15.808",
+        open: "16.88",
+        price_change_percent: "-6.35%",
+        volume: "34270.61728",
+        amount: "2069.243",
+      },
+      NOW,
+    );
+    expect(quantus).toMatchObject({
+      symbol: "QUANTUS/USDT",
+      last: 15.808,
+      volume: 2069.243,
+      quoteVolume: 34270.61728,
+    });
+  });
 });
 
 describe("G1 asset-class-aware freshness", () => {
@@ -488,6 +551,15 @@ describe("G1 multi-asset provider failure honesty", () => {
         symbol: "BTC-30DEC26-43000-C",
       }),
     ).rejects.toBeInstanceOf(NoLastTrade);
+
+    await expect(
+      safetradeProvider.fetchTicker({
+        ...makeProviderRequest(async () => jsonResponse({ status: "not found" }, 404), {
+          now: () => NOW,
+        }),
+        symbol: "UNKNOWN/USDT",
+      }),
+    ).rejects.toBeInstanceOf(SymbolNotFound);
   });
 
   it("redacts raw upstream payloads and passes browser headers where required", async () => {

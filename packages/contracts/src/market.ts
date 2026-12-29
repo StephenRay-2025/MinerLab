@@ -32,6 +32,7 @@ export const sourceIdSchema = z.enum([
   "okx_options",
   "gateio",
   "mexc",
+  "safetrade",
 ]);
 export type SourceId = z.infer<typeof sourceIdSchema>;
 
@@ -44,6 +45,7 @@ export const SOURCE_ASSET_CLASS: Readonly<Record<SourceId, AssetClass>> = {
   solana_rpc: "crypto_spot",
   gateio: "crypto_spot",
   mexc: "crypto_spot",
+  safetrade: "crypto_spot",
   binance_futures: "crypto_perp",
   bitget_futures: "crypto_perp",
   okx_swap: "crypto_perp",
