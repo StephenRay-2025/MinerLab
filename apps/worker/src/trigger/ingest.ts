@@ -1,8 +1,11 @@
 import { sourceIdSchema, tickerSchema } from "@memelab/contracts";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
+import { EGRESS_COLLECTION_ENABLED } from "../providers/availability";
 import { findLeaseByIdempotencyKey } from "../repositories/hardening";
 import { insertProviderCall, insertTicker, updateSourceHealth } from "../repositories/market-data";
+import { MARKET_GLOBAL_CIRCUIT_KEY } from "../scheduler/market-cron";
+import { createHardeningService } from "../services/hardening-service";
 import type { AppContext } from "../types";
 import { getRequestId } from "../middleware/request-id";
 
@@ -88,6 +91,12 @@ export async function handleIngest(c: AppContext): Promise<Response> {
       observedAt: body.observedAt,
     });
     await updateSourceHealth(c.env.DB, body.source, true, null, body.observedAt);
+    // ADR-0010 策略 C：可信出口回推成功即驱动熔断恢复，解除边缘封锁导致的全局安全暂停。
+    if (EGRESS_COLLECTION_ENABLED) {
+      const hardening = createHardeningService({ db: c.env.DB, now: () => now });
+      await hardening.recordEgressRecovery(`provider:${body.source}`);
+      await hardening.recordEgressRecovery(MARKET_GLOBAL_CIRCUIT_KEY);
+    }
   } else {
     await insertProviderCall(c.env.DB, {
       id: crypto.randomUUID(),

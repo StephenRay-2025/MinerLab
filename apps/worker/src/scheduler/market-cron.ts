@@ -79,6 +79,7 @@ export async function runMarketCollection(
   now = Date.now(),
   targets: CollectionTarget[] = DEFAULT_TARGETS,
   hardening?: HardeningService,
+  egressEnabled = EGRESS_COLLECTION_ENABLED,
 ): Promise<void> {
   const id = crypto.randomUUID();
   const startedAt = now;
@@ -174,8 +175,11 @@ export async function runMarketCollection(
       run.status = "failed";
       run.errorCode = "ALL_SOURCES_FAILED";
       run.errorMessage = "All provider ticker fetches failed";
-      // 阈值 1：打开熔断 → 记录 CIRCUIT_OPEN 事件 + 全局安全暂停（故障安全优先）。
-      await globalHardening.recordCircuitFailure(MARKET_GLOBAL_CIRCUIT_KEY, "ALL_SOURCES_FAILED");
+      // 策略 A 阈值 1：打开熔断 → CIRCUIT_OPEN 事件 + 全局安全暂停。
+      // 策略 C 下权威数据链由 Actions 出口回推判定，边缘单源偶发限流不再误开全局熔断。
+      if (!egressEnabled) {
+        await globalHardening.recordCircuitFailure(MARKET_GLOBAL_CIRCUIT_KEY, "ALL_SOURCES_FAILED");
+      }
     } else if (run.succeeded > 0) {
       // 恢复后关闭系统级熔断并解除对应安全暂停。
       await globalHardening.recordCircuitSuccess(MARKET_GLOBAL_CIRCUIT_KEY);

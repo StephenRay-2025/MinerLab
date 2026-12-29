@@ -17,6 +17,7 @@ import {
   decideCircuitCall,
   recordCircuitFailure,
   recordCircuitSuccess,
+  resetCircuit,
   type CircuitBreakerOptions,
   circuitSummary,
 } from "../hardening/circuit-breaker";
@@ -169,6 +170,29 @@ export class HardeningService {
       if (pause.reason?.startsWith("CIRCUIT_OPEN:")) await store.clearSafetyPause(this.db, now);
     }
     return next;
+  }
+
+  /**
+   * 策略 C（ADR-0010）：可信 Actions 出口回推成功后，关闭对应熔断并解除由该熔断触发的安全暂停。
+   * 不依赖边缘冷却窗口，避免「边缘封锁 → 全局暂停 → 出口回推无法恢复」的数据链死锁。
+   */
+  async recordEgressRecovery(key: string): Promise<boolean> {
+    const now = this.now();
+    const current = await store.getCircuitState(this.db, key, now);
+    if (current.state === "CLOSED") return false;
+    await store.saveCircuitState(this.db, resetCircuit(current, now));
+    await recordIncident(this.db, {
+      kind: "RECOVERY",
+      severity: "info",
+      source: key,
+      message: `circuit recovered via egress ingest: ${key}`,
+      now,
+    });
+    const pause = await store.getSafetyPause(this.db, now);
+    if (pause.active && pause.reason?.startsWith("CIRCUIT_OPEN:")) {
+      await store.clearSafetyPause(this.db, now);
+    }
+    return true;
   }
 
   /** 持久化窗口限流：拒绝时不写计数，放行时提交窗口状态。 */

@@ -1,5 +1,8 @@
 import { env, SELF } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
+import { DEFAULT_CIRCUIT_OPTIONS } from "../../src/hardening/circuit-breaker";
+import { MARKET_GLOBAL_CIRCUIT_KEY } from "../../src/scheduler/market-cron";
+import { createHardeningService } from "../../src/services/hardening-service";
 import { buildSigningString, computeHmacSha256 } from "../../src/trigger/signature";
 
 const SECRET = "test-trigger-secret-0123456789";
@@ -141,5 +144,47 @@ describe("signed ingest endpoint (ADR-0010)", () => {
     });
     expect((await signedIngest(mismatch)).status).toBe(400);
     expect((await signedIngest("not-json")).status).toBe(400);
+  });
+
+  it("egress ticker ingest closes circuit and clears safety pause", async () => {
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM circuit_breaker_state"),
+      env.DB.prepare("DELETE FROM incident_log"),
+    ]);
+    const now = Date.now();
+    const hardening = createHardeningService({
+      db: env.DB,
+      now: () => now,
+      circuitOptions: { ...DEFAULT_CIRCUIT_OPTIONS, failureThreshold: 1 },
+    });
+    await hardening.recordCircuitFailure(MARKET_GLOBAL_CIRCUIT_KEY, "ALL_SOURCES_FAILED");
+    expect((await hardening.getSafetyPause()).active).toBe(true);
+
+    const body = JSON.stringify({
+      kind: "ticker",
+      source: "binance",
+      symbol: "BTC/USDT",
+      observedAt: now,
+      cost: 1,
+      durationMs: 120,
+      ticker: { ...ticker, timestamp: now },
+      errorCode: null,
+    });
+    expect((await signedIngest(body)).status).toBe(200);
+
+    const circuit = await env.DB.prepare(
+      "SELECT state FROM circuit_breaker_state WHERE breaker_key = ?",
+    )
+      .bind(MARKET_GLOBAL_CIRCUIT_KEY)
+      .first<Record<string, unknown>>();
+    expect(circuit?.state).toBe("CLOSED");
+    expect((await hardening.getSafetyPause()).active).toBe(false);
+
+    const incidents = await env.DB.prepare(
+      "SELECT kind FROM incident_log ORDER BY created_at DESC",
+    ).all<Record<string, unknown>>();
+    const kinds = (incidents.results ?? []).map((row) => String(row.kind));
+    expect(kinds).toContain("RECOVERY");
+    expect(kinds).toContain("RESUME");
   });
 });

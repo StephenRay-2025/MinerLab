@@ -38,9 +38,14 @@ describe("Beta preflight fixes", () => {
       throw new Error("simulated network failure");
     }) as typeof fetch;
 
-    await runMarketCollection(env.DB, failingFetch, NOW, [
-      { source: "binance", symbol: "BTC/USDT" },
-    ]);
+    await runMarketCollection(
+      env.DB,
+      failingFetch,
+      NOW,
+      [{ source: "binance", symbol: "BTC/USDT" }],
+      undefined,
+      false,
+    );
 
     const first = await latestJobRun();
     expect(first?.status).toBe("failed");
@@ -63,9 +68,14 @@ describe("Beta preflight fixes", () => {
     expect(pause.active).toBe(true);
 
     const callsAfterFirst = calls.count;
-    await runMarketCollection(env.DB, failingFetch, NOW, [
-      { source: "binance", symbol: "BTC/USDT" },
-    ]);
+    await runMarketCollection(
+      env.DB,
+      failingFetch,
+      NOW,
+      [{ source: "binance", symbol: "BTC/USDT" }],
+      undefined,
+      false,
+    );
     expect(calls.count).toBe(callsAfterFirst); // 暂停期间零外部调用
 
     const second = await latestJobRun();
@@ -77,9 +87,14 @@ describe("Beta preflight fixes", () => {
     const failingFetch = (async () => {
       throw new Error("simulated network failure");
     }) as typeof fetch;
-    await runMarketCollection(env.DB, failingFetch, NOW, [
-      { source: "binance", symbol: "BTC/USDT" },
-    ]);
+    await runMarketCollection(
+      env.DB,
+      failingFetch,
+      NOW,
+      [{ source: "binance", symbol: "BTC/USDT" }],
+      undefined,
+      false,
+    );
     expect((await getSafetyPause(env.DB, NOW)).active).toBe(true);
 
     // 冷却窗口内保持快速失败，零外部调用
@@ -88,9 +103,14 @@ describe("Beta preflight fixes", () => {
       calls += 1;
       throw new Error("simulated network failure");
     }) as typeof fetch;
-    await runMarketCollection(env.DB, countingFetch, NOW + 59_000, [
-      { source: "binance", symbol: "BTC/USDT" },
-    ]);
+    await runMarketCollection(
+      env.DB,
+      countingFetch,
+      NOW + 59_000,
+      [{ source: "binance", symbol: "BTC/USDT" }],
+      undefined,
+      false,
+    );
     expect(calls).toBe(0);
     expect((await getSafetyPause(env.DB, NOW + 59_000)).active).toBe(true);
 
@@ -111,9 +131,14 @@ describe("Beta preflight fixes", () => {
         }),
         { status: 200, headers: { "content-type": "application/json" } },
       )) as typeof fetch;
-    await runMarketCollection(env.DB, okFetch, NOW + 61_000, [
-      { source: "binance", symbol: "BTC/USDT" },
-    ]);
+    await runMarketCollection(
+      env.DB,
+      okFetch,
+      NOW + 61_000,
+      [{ source: "binance", symbol: "BTC/USDT" }],
+      undefined,
+      false,
+    );
     expect((await getSafetyPause(env.DB, NOW + 61_000)).active).toBe(false);
     const circuit = await env.DB.prepare(
       "SELECT state FROM circuit_breaker_state WHERE breaker_key = ?",
@@ -176,9 +201,14 @@ describe("Beta preflight fixes", () => {
       throw new Error("should not be called");
     }) as typeof fetch;
 
-    await runMarketCollection(env.DB, fetchSpy, realNow, [
-      { source: "binance", symbol: "BTC/USDT" },
-    ]);
+    await runMarketCollection(
+      env.DB,
+      fetchSpy,
+      realNow,
+      [{ source: "binance", symbol: "BTC/USDT" }],
+      undefined,
+      false,
+    );
 
     expect(called).toBe(0);
     const run = await latestJobRun();
