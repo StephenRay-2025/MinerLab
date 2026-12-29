@@ -1,0 +1,761 @@
+{
+  "generatedAt": 1798538000407,
+  "engineVersion": "0.8.0",
+  "registrySignature": "strat-fa46b0e3",
+  "runs": [
+    {
+      "config": {
+        "symbol": "ETH/USDT",
+        "assetClass": "crypto_spot",
+        "source": "gateio",
+        "interval": "1d",
+        "startTs": 1790812800000,
+        "endTs": 1798502400000,
+        "initialCash": 10000,
+        "startupCandleCount": 25,
+        "strategyId": "ring_score",
+        "parameters": {},
+        "validateRolling": true
+      },
+      "strategyVersion": "ring_score@1.0.0",
+      "registrySignature": "strat-79e72da2",
+      "engineVersion": "0.8.0",
+      "reportHash": "808ab7cf",
+      "candleCount": 89,
+      "metrics": {
+        "totalReturnPct": -6.478966276773502,
+        "winRate": 0,
+        "profitFactor": 0,
+        "maxDrawdownPct": 9.339395194065377,
+        "avgHoldingMs": 0,
+        "tradeCount": 1,
+        "finalEquity": 9352.10337232265,
+        "sharpe": -2.959718262241149,
+        "sortino": -3.4720969241992274,
+        "calmar": -2.5973296440897826,
+        "baselineReturnPct": -41.37389232258546,
+        "excessReturnPct": 34.89492604581196
+      },
+      "coverage": {
+        "startTs": 1790812800000,
+        "endTs": 1798416000000,
+        "gaps": 0,
+        "limitations": []
+      },
+      "validation": {
+        "inSampleReturnPct": -5.714704272313176,
+        "outOfSampleReturnPct": -0.08014287318311997,
+        "noLeakage": true,
+        "notes": [
+          "训练段与测试段按时间戳严格切分；每段独立运行 shift(1) 引擎，训练段指标仅使用训练段 K 线。",
+          "段间不传递挂起信号，避免切分边界的信号泄漏。",
+          "滚动窗口每段内部按相同比例切分训练/测试，窗口之间按时间顺序推进。"
+        ]
+      },
+      "limitations": [
+        "纯历史模拟：无真实下单、无 API Key、无链上广播，不代表实盘可执行结果。",
+        "滑点为模型假设（config.slippage 与撮合冲击），不等同于真实市场冲击与深度变化。",
+        "不实现 Alpha/Beta 归因（v0.8.0 明确不做，不杜撰归因指标）。",
+        "无幸存者偏差消除保证：仅覆盖 D1 中已采集标的与区间，退市/下架标的可能缺失。",
+        "盘口/池流动性由历史 K 线成交额与模型假设构造，非真实逐笔盘口回放。",
+        "历史风险快照若未逐点存储，采用保守静态风险结论重建信号；须结合策略版本审计。",
+        "未提供逐点历史风险快照，信号重建统一采用静态风险结论 PASS；与影子运行逐点风险结论可能存在差异。",
+        "现货全额现金交收，无杠杆；taker 0.10%、maker 0.02%、单边滑点 0.05% 为公共免费 API 常规模型假设，非真实成交成本。",
+        "策略参数：{\"entryThreshold\":60,\"exitThreshold\":40,\"confidenceMin\":0.5}；策略签名：strat-79e72da2"
+      ]
+    },
+    {
+      "config": {
+        "symbol": "ETH/USDT",
+        "assetClass": "crypto_spot",
+        "source": "gateio",
+        "interval": "1d",
+        "startTs": 1790812800000,
+        "endTs": 1798502400000,
+        "initialCash": 10000,
+        "startupCandleCount": 25,
+        "strategyId": "momentum_breakout",
+        "parameters": {},
+        "validateRolling": true
+      },
+      "strategyVersion": "momentum_breakout@1.0.0",
+      "registrySignature": "strat-7e3b40fa",
+      "engineVersion": "0.8.0",
+      "reportHash": "9cd252b2",
+      "candleCount": 89,
+      "metrics": {
+        "totalReturnPct": 0,
+        "winRate": 0,
+        "profitFactor": 0,
+        "maxDrawdownPct": 0,
+        "avgHoldingMs": 0,
+        "tradeCount": 0,
+        "finalEquity": 10000,
+        "sharpe": 0,
+        "sortino": 0,
+        "calmar": 0,
+        "baselineReturnPct": -41.37389232258546,
+        "excessReturnPct": 41.37389232258546
+      },
+      "coverage": {
+        "startTs": 1790812800000,
+        "endTs": 1798416000000,
+        "gaps": 0,
+        "limitations": []
+      },
+      "validation": {
+        "inSampleReturnPct": 0,
+        "outOfSampleReturnPct": 0,
+        "noLeakage": true,
+        "notes": [
+          "训练段与测试段按时间戳严格切分；每段独立运行 shift(1) 引擎，训练段指标仅使用训练段 K 线。",
+          "段间不传递挂起信号，避免切分边界的信号泄漏。",
+          "滚动窗口每段内部按相同比例切分训练/测试，窗口之间按时间顺序推进。"
+        ]
+      },
+      "limitations": [
+        "纯历史模拟：无真实下单、无 API Key、无链上广播，不代表实盘可执行结果。",
+        "滑点为模型假设（config.slippage 与撮合冲击），不等同于真实市场冲击与深度变化。",
+        "不实现 Alpha/Beta 归因（v0.8.0 明确不做，不杜撰归因指标）。",
+        "无幸存者偏差消除保证：仅覆盖 D1 中已采集标的与区间，退市/下架标的可能缺失。",
+        "盘口/池流动性由历史 K 线成交额与模型假设构造，非真实逐笔盘口回放。",
+        "历史风险快照若未逐点存储，采用保守静态风险结论重建信号；须结合策略版本审计。",
+        "未提供逐点历史风险快照，信号重建统一采用静态风险结论 PASS；与影子运行逐点风险结论可能存在差异。",
+        "现货全额现金交收，无杠杆；taker 0.10%、maker 0.02%、单边滑点 0.05% 为公共免费 API 常规模型假设，非真实成交成本。",
+        "策略参数：{\"lookback\":20,\"volumeMultiplier\":1.2,\"exitLookback\":10}；策略签名：strat-7e3b40fa"
+      ]
+    },
+    {
+      "config": {
+        "symbol": "ETH/USDT",
+        "assetClass": "crypto_spot",
+        "source": "gateio",
+        "interval": "1d",
+        "startTs": 1790812800000,
+        "endTs": 1798502400000,
+        "initialCash": 10000,
+        "startupCandleCount": 25,
+        "strategyId": "mean_reversion",
+        "parameters": {},
+        "validateRolling": true
+      },
+      "strategyVersion": "mean_reversion@1.0.0",
+      "registrySignature": "strat-58a7bbb5",
+      "engineVersion": "0.8.0",
+      "reportHash": "f9c20837",
+      "candleCount": 89,
+      "metrics": {
+        "totalReturnPct": -6.478966276773502,
+        "winRate": 0,
+        "profitFactor": 0,
+        "maxDrawdownPct": 9.339395194065377,
+        "avgHoldingMs": 0,
+        "tradeCount": 1,
+        "finalEquity": 9352.10337232265,
+        "sharpe": -2.959718262241149,
+        "sortino": -3.4720969241992274,
+        "calmar": -2.5973296440897826,
+        "baselineReturnPct": -41.37389232258546,
+        "excessReturnPct": 34.89492604581196
+      },
+      "coverage": {
+        "startTs": 1790812800000,
+        "endTs": 1798416000000,
+        "gaps": 0,
+        "limitations": []
+      },
+      "validation": {
+        "inSampleReturnPct": -5.714704272313176,
+        "outOfSampleReturnPct": 0,
+        "noLeakage": true,
+        "notes": [
+          "训练段与测试段按时间戳严格切分；每段独立运行 shift(1) 引擎，训练段指标仅使用训练段 K 线。",
+          "段间不传递挂起信号，避免切分边界的信号泄漏。",
+          "滚动窗口每段内部按相同比例切分训练/测试，窗口之间按时间顺序推进。"
+        ]
+      },
+      "limitations": [
+        "纯历史模拟：无真实下单、无 API Key、无链上广播，不代表实盘可执行结果。",
+        "滑点为模型假设（config.slippage 与撮合冲击），不等同于真实市场冲击与深度变化。",
+        "不实现 Alpha/Beta 归因（v0.8.0 明确不做，不杜撰归因指标）。",
+        "无幸存者偏差消除保证：仅覆盖 D1 中已采集标的与区间，退市/下架标的可能缺失。",
+        "盘口/池流动性由历史 K 线成交额与模型假设构造，非真实逐笔盘口回放。",
+        "历史风险快照若未逐点存储，采用保守静态风险结论重建信号；须结合策略版本审计。",
+        "未提供逐点历史风险快照，信号重建统一采用静态风险结论 PASS；与影子运行逐点风险结论可能存在差异。",
+        "现货全额现金交收，无杠杆；taker 0.10%、maker 0.02%、单边滑点 0.05% 为公共免费 API 常规模型假设，非真实成交成本。",
+        "策略参数：{\"lookback\":20,\"entryZ\":-1.5,\"exitZ\":0.2}；策略签名：strat-58a7bbb5"
+      ]
+    },
+    {
+      "config": {
+        "symbol": "BTC/USDT",
+        "assetClass": "crypto_perp",
+        "source": "bitget_futures",
+        "interval": "1d",
+        "startTs": 1790812800000,
+        "endTs": 1798473600000,
+        "initialCash": 10000,
+        "startupCandleCount": 25,
+        "strategyId": "ring_score",
+        "parameters": {},
+        "validateRolling": true
+      },
+      "strategyVersion": "ring_score@1.0.0",
+      "registrySignature": "strat-79e72da2",
+      "engineVersion": "0.8.0",
+      "reportHash": "49090a02",
+      "candleCount": 88,
+      "metrics": {
+        "totalReturnPct": -7.962075261016266,
+        "winRate": 0,
+        "profitFactor": 0,
+        "maxDrawdownPct": 9.776787936001986,
+        "avgHoldingMs": 0,
+        "tradeCount": 1,
+        "finalEquity": 9203.792473898373,
+        "sharpe": -3.6001708225566076,
+        "sortino": -4.152492513938749,
+        "calmar": -3.006763393465229,
+        "baselineReturnPct": -42.317448016336186,
+        "excessReturnPct": 34.35537275531992
+      },
+      "coverage": {
+        "startTs": 1790870400000,
+        "endTs": 1798387200000,
+        "gaps": 0,
+        "limitations": []
+      },
+      "validation": {
+        "inSampleReturnPct": -4.865668501738996,
+        "outOfSampleReturnPct": -0.5733637738709163,
+        "noLeakage": true,
+        "notes": [
+          "训练段与测试段按时间戳严格切分；每段独立运行 shift(1) 引擎，训练段指标仅使用训练段 K 线。",
+          "段间不传递挂起信号，避免切分边界的信号泄漏。",
+          "滚动窗口每段内部按相同比例切分训练/测试，窗口之间按时间顺序推进。"
+        ]
+      },
+      "limitations": [
+        "纯历史模拟：无真实下单、无 API Key、无链上广播，不代表实盘可执行结果。",
+        "滑点为模型假设（config.slippage 与撮合冲击），不等同于真实市场冲击与深度变化。",
+        "不实现 Alpha/Beta 归因（v0.8.0 明确不做，不杜撰归因指标）。",
+        "无幸存者偏差消除保证：仅覆盖 D1 中已采集标的与区间，退市/下架标的可能缺失。",
+        "盘口/池流动性由历史 K 线成交额与模型假设构造，非真实逐笔盘口回放。",
+        "历史风险快照若未逐点存储，采用保守静态风险结论重建信号；须结合策略版本审计。",
+        "未提供逐点历史风险快照，信号重建统一采用静态风险结论 PASS；与影子运行逐点风险结论可能存在差异。",
+        "USDT-M 永续按名义价值全额记账（未模拟真实杠杆放大），保证金率 10%、强平缓冲 5% 仅作风险约束披露。",
+        "未计入资金费率（funding rate）与标记价格差异；实盘前须补资金流模型。",
+        "策略参数：{\"entryThreshold\":60,\"exitThreshold\":40,\"confidenceMin\":0.5}；策略签名：strat-79e72da2"
+      ]
+    },
+    {
+      "config": {
+        "symbol": "BTC/USDT",
+        "assetClass": "crypto_perp",
+        "source": "bitget_futures",
+        "interval": "1d",
+        "startTs": 1790812800000,
+        "endTs": 1798473600000,
+        "initialCash": 10000,
+        "startupCandleCount": 25,
+        "strategyId": "momentum_breakout",
+        "parameters": {},
+        "validateRolling": true
+      },
+      "strategyVersion": "momentum_breakout@1.0.0",
+      "registrySignature": "strat-7e3b40fa",
+      "engineVersion": "0.8.0",
+      "reportHash": "80eab572",
+      "candleCount": 88,
+      "metrics": {
+        "totalReturnPct": 0,
+        "winRate": 0,
+        "profitFactor": 0,
+        "maxDrawdownPct": 0,
+        "avgHoldingMs": 0,
+        "tradeCount": 0,
+        "finalEquity": 10000,
+        "sharpe": 0,
+        "sortino": 0,
+        "calmar": 0,
+        "baselineReturnPct": -42.317448016336186,
+        "excessReturnPct": 42.317448016336186
+      },
+      "coverage": {
+        "startTs": 1790870400000,
+        "endTs": 1798387200000,
+        "gaps": 0,
+        "limitations": []
+      },
+      "validation": {
+        "inSampleReturnPct": 0,
+        "outOfSampleReturnPct": 0,
+        "noLeakage": true,
+        "notes": [
+          "训练段与测试段按时间戳严格切分；每段独立运行 shift(1) 引擎，训练段指标仅使用训练段 K 线。",
+          "段间不传递挂起信号，避免切分边界的信号泄漏。",
+          "滚动窗口每段内部按相同比例切分训练/测试，窗口之间按时间顺序推进。"
+        ]
+      },
+      "limitations": [
+        "纯历史模拟：无真实下单、无 API Key、无链上广播，不代表实盘可执行结果。",
+        "滑点为模型假设（config.slippage 与撮合冲击），不等同于真实市场冲击与深度变化。",
+        "不实现 Alpha/Beta 归因（v0.8.0 明确不做，不杜撰归因指标）。",
+        "无幸存者偏差消除保证：仅覆盖 D1 中已采集标的与区间，退市/下架标的可能缺失。",
+        "盘口/池流动性由历史 K 线成交额与模型假设构造，非真实逐笔盘口回放。",
+        "历史风险快照若未逐点存储，采用保守静态风险结论重建信号；须结合策略版本审计。",
+        "未提供逐点历史风险快照，信号重建统一采用静态风险结论 PASS；与影子运行逐点风险结论可能存在差异。",
+        "USDT-M 永续按名义价值全额记账（未模拟真实杠杆放大），保证金率 10%、强平缓冲 5% 仅作风险约束披露。",
+        "未计入资金费率（funding rate）与标记价格差异；实盘前须补资金流模型。",
+        "策略参数：{\"lookback\":20,\"volumeMultiplier\":1.2,\"exitLookback\":10}；策略签名：strat-7e3b40fa"
+      ]
+    },
+    {
+      "config": {
+        "symbol": "BTC/USDT",
+        "assetClass": "crypto_perp",
+        "source": "bitget_futures",
+        "interval": "1d",
+        "startTs": 1790812800000,
+        "endTs": 1798473600000,
+        "initialCash": 10000,
+        "startupCandleCount": 25,
+        "strategyId": "mean_reversion",
+        "parameters": {},
+        "validateRolling": true
+      },
+      "strategyVersion": "mean_reversion@1.0.0",
+      "registrySignature": "strat-58a7bbb5",
+      "engineVersion": "0.8.0",
+      "reportHash": "ea0da46f",
+      "candleCount": 88,
+      "metrics": {
+        "totalReturnPct": -7.502980058463693,
+        "winRate": 0,
+        "profitFactor": 0,
+        "maxDrawdownPct": 9.731457208913637,
+        "avgHoldingMs": 0,
+        "tradeCount": 1,
+        "finalEquity": 9249.701994153631,
+        "sharpe": -3.35583723771932,
+        "sortino": -3.9078279378307856,
+        "calmar": -2.8677248226055334,
+        "baselineReturnPct": -42.317448016336186,
+        "excessReturnPct": 34.814467957872495
+      },
+      "coverage": {
+        "startTs": 1790870400000,
+        "endTs": 1798387200000,
+        "gaps": 0,
+        "limitations": []
+      },
+      "validation": {
+        "inSampleReturnPct": -4.288601982424867,
+        "outOfSampleReturnPct": 0,
+        "noLeakage": true,
+        "notes": [
+          "训练段与测试段按时间戳严格切分；每段独立运行 shift(1) 引擎，训练段指标仅使用训练段 K 线。",
+          "段间不传递挂起信号，避免切分边界的信号泄漏。",
+          "滚动窗口每段内部按相同比例切分训练/测试，窗口之间按时间顺序推进。"
+        ]
+      },
+      "limitations": [
+        "纯历史模拟：无真实下单、无 API Key、无链上广播，不代表实盘可执行结果。",
+        "滑点为模型假设（config.slippage 与撮合冲击），不等同于真实市场冲击与深度变化。",
+        "不实现 Alpha/Beta 归因（v0.8.0 明确不做，不杜撰归因指标）。",
+        "无幸存者偏差消除保证：仅覆盖 D1 中已采集标的与区间，退市/下架标的可能缺失。",
+        "盘口/池流动性由历史 K 线成交额与模型假设构造，非真实逐笔盘口回放。",
+        "历史风险快照若未逐点存储，采用保守静态风险结论重建信号；须结合策略版本审计。",
+        "未提供逐点历史风险快照，信号重建统一采用静态风险结论 PASS；与影子运行逐点风险结论可能存在差异。",
+        "USDT-M 永续按名义价值全额记账（未模拟真实杠杆放大），保证金率 10%、强平缓冲 5% 仅作风险约束披露。",
+        "未计入资金费率（funding rate）与标记价格差异；实盘前须补资金流模型。",
+        "策略参数：{\"lookback\":20,\"entryZ\":-1.5,\"exitZ\":0.2}；策略签名：strat-58a7bbb5"
+      ]
+    },
+    {
+      "config": {
+        "symbol": "AAPL",
+        "assetClass": "equity",
+        "source": "twelve_data",
+        "interval": "1d",
+        "startTs": 1790812800000,
+        "endTs": 1798416000000,
+        "initialCash": 10000,
+        "startupCandleCount": 25,
+        "strategyId": "ring_score",
+        "parameters": {},
+        "validateRolling": true
+      },
+      "strategyVersion": "ring_score@1.0.0",
+      "registrySignature": "strat-79e72da2",
+      "engineVersion": "0.8.0",
+      "reportHash": "1f593112",
+      "candleCount": 61,
+      "metrics": {
+        "totalReturnPct": 0.2829331089176712,
+        "winRate": 0,
+        "profitFactor": 0,
+        "maxDrawdownPct": 1.8657047020998752,
+        "avgHoldingMs": 0,
+        "tradeCount": 1,
+        "finalEquity": 10028.293310891768,
+        "sharpe": 0.4708455545426093,
+        "sortino": 0.6983231440427928,
+        "calmar": 0.929193956880263,
+        "baselineReturnPct": 4.1697000000000095,
+        "excessReturnPct": -3.8867668910823383
+      },
+      "coverage": {
+        "startTs": 1790812800000,
+        "endTs": 1798416000000,
+        "gaps": 14,
+        "limitations": ["检测到 14 处时间缺口，估算缺失 28 根 K 线；缺口区间无成交模拟。"]
+      },
+      "validation": {
+        "inSampleReturnPct": 0.8874229450274385,
+        "outOfSampleReturnPct": 0,
+        "noLeakage": true,
+        "notes": [
+          "训练段与测试段按时间戳严格切分；每段独立运行 shift(1) 引擎，训练段指标仅使用训练段 K 线。",
+          "段间不传递挂起信号，避免切分边界的信号泄漏。",
+          "滚动窗口每段内部按相同比例切分训练/测试，窗口之间按时间顺序推进。"
+        ]
+      },
+      "limitations": [
+        "纯历史模拟：无真实下单、无 API Key、无链上广播，不代表实盘可执行结果。",
+        "滑点为模型假设（config.slippage 与撮合冲击），不等同于真实市场冲击与深度变化。",
+        "不实现 Alpha/Beta 归因（v0.8.0 明确不做，不杜撰归因指标）。",
+        "无幸存者偏差消除保证：仅覆盖 D1 中已采集标的与区间，退市/下架标的可能缺失。",
+        "盘口/池流动性由历史 K 线成交额与模型假设构造，非真实逐笔盘口回放。",
+        "历史风险快照若未逐点存储，采用保守静态风险结论重建信号；须结合策略版本审计。",
+        "检测到 14 处时间缺口，估算缺失 28 根 K 线；缺口区间无成交模拟。",
+        "未提供逐点历史风险快照，信号重建统一采用静态风险结论 PASS；与影子运行逐点风险结论可能存在差异。",
+        "股票仅使用日线收盘后快照，按 T+1 开盘 shift(1) 成交；未模拟盘前盘后流动性、拆单冲击与印花税/过户费。",
+        "收盘价时间可能距信号时点数小时（非 24/7 市场），质量口径为 stale 而非 invalid。",
+        "策略参数：{\"entryThreshold\":60,\"exitThreshold\":40,\"confidenceMin\":0.5}；策略签名：strat-79e72da2"
+      ]
+    },
+    {
+      "config": {
+        "symbol": "AAPL",
+        "assetClass": "equity",
+        "source": "twelve_data",
+        "interval": "1d",
+        "startTs": 1790812800000,
+        "endTs": 1798416000000,
+        "initialCash": 10000,
+        "startupCandleCount": 25,
+        "strategyId": "momentum_breakout",
+        "parameters": {},
+        "validateRolling": true
+      },
+      "strategyVersion": "momentum_breakout@1.0.0",
+      "registrySignature": "strat-7e3b40fa",
+      "engineVersion": "0.8.0",
+      "reportHash": "f8801998",
+      "candleCount": 61,
+      "metrics": {
+        "totalReturnPct": 0,
+        "winRate": 0,
+        "profitFactor": 0,
+        "maxDrawdownPct": 0,
+        "avgHoldingMs": 0,
+        "tradeCount": 0,
+        "finalEquity": 10000,
+        "sharpe": 0,
+        "sortino": 0,
+        "calmar": 0,
+        "baselineReturnPct": 4.1697000000000095,
+        "excessReturnPct": -4.1697000000000095
+      },
+      "coverage": {
+        "startTs": 1790812800000,
+        "endTs": 1798416000000,
+        "gaps": 14,
+        "limitations": ["检测到 14 处时间缺口，估算缺失 28 根 K 线；缺口区间无成交模拟。"]
+      },
+      "validation": {
+        "inSampleReturnPct": 0,
+        "outOfSampleReturnPct": 0,
+        "noLeakage": true,
+        "notes": [
+          "训练段与测试段按时间戳严格切分；每段独立运行 shift(1) 引擎，训练段指标仅使用训练段 K 线。",
+          "段间不传递挂起信号，避免切分边界的信号泄漏。",
+          "滚动窗口每段内部按相同比例切分训练/测试，窗口之间按时间顺序推进。"
+        ]
+      },
+      "limitations": [
+        "纯历史模拟：无真实下单、无 API Key、无链上广播，不代表实盘可执行结果。",
+        "滑点为模型假设（config.slippage 与撮合冲击），不等同于真实市场冲击与深度变化。",
+        "不实现 Alpha/Beta 归因（v0.8.0 明确不做，不杜撰归因指标）。",
+        "无幸存者偏差消除保证：仅覆盖 D1 中已采集标的与区间，退市/下架标的可能缺失。",
+        "盘口/池流动性由历史 K 线成交额与模型假设构造，非真实逐笔盘口回放。",
+        "历史风险快照若未逐点存储，采用保守静态风险结论重建信号；须结合策略版本审计。",
+        "检测到 14 处时间缺口，估算缺失 28 根 K 线；缺口区间无成交模拟。",
+        "未提供逐点历史风险快照，信号重建统一采用静态风险结论 PASS；与影子运行逐点风险结论可能存在差异。",
+        "股票仅使用日线收盘后快照，按 T+1 开盘 shift(1) 成交；未模拟盘前盘后流动性、拆单冲击与印花税/过户费。",
+        "收盘价时间可能距信号时点数小时（非 24/7 市场），质量口径为 stale 而非 invalid。",
+        "策略参数：{\"lookback\":20,\"volumeMultiplier\":1.2,\"exitLookback\":10}；策略签名：strat-7e3b40fa"
+      ]
+    },
+    {
+      "config": {
+        "symbol": "AAPL",
+        "assetClass": "equity",
+        "source": "twelve_data",
+        "interval": "1d",
+        "startTs": 1790812800000,
+        "endTs": 1798416000000,
+        "initialCash": 10000,
+        "startupCandleCount": 25,
+        "strategyId": "mean_reversion",
+        "parameters": {},
+        "validateRolling": true
+      },
+      "strategyVersion": "mean_reversion@1.0.0",
+      "registrySignature": "strat-58a7bbb5",
+      "engineVersion": "0.8.0",
+      "reportHash": "2127c342",
+      "candleCount": 61,
+      "metrics": {
+        "totalReturnPct": 0.12304795730342377,
+        "winRate": 0,
+        "profitFactor": 0,
+        "maxDrawdownPct": 0.8837215456007834,
+        "avgHoldingMs": 0,
+        "tradeCount": 1,
+        "finalEquity": 10012.304795730342,
+        "sharpe": 0.3804426664342242,
+        "sortino": 0.6131434937483234,
+        "calmar": 0.8496869965050683,
+        "baselineReturnPct": 4.1697000000000095,
+        "excessReturnPct": -4.046652042696586
+      },
+      "coverage": {
+        "startTs": 1790812800000,
+        "endTs": 1798416000000,
+        "gaps": 14,
+        "limitations": ["检测到 14 处时间缺口，估算缺失 28 根 K 线；缺口区间无成交模拟。"]
+      },
+      "validation": {
+        "inSampleReturnPct": 0,
+        "outOfSampleReturnPct": 0,
+        "noLeakage": true,
+        "notes": [
+          "训练段与测试段按时间戳严格切分；每段独立运行 shift(1) 引擎，训练段指标仅使用训练段 K 线。",
+          "段间不传递挂起信号，避免切分边界的信号泄漏。",
+          "滚动窗口每段内部按相同比例切分训练/测试，窗口之间按时间顺序推进。"
+        ]
+      },
+      "limitations": [
+        "纯历史模拟：无真实下单、无 API Key、无链上广播，不代表实盘可执行结果。",
+        "滑点为模型假设（config.slippage 与撮合冲击），不等同于真实市场冲击与深度变化。",
+        "不实现 Alpha/Beta 归因（v0.8.0 明确不做，不杜撰归因指标）。",
+        "无幸存者偏差消除保证：仅覆盖 D1 中已采集标的与区间，退市/下架标的可能缺失。",
+        "盘口/池流动性由历史 K 线成交额与模型假设构造，非真实逐笔盘口回放。",
+        "历史风险快照若未逐点存储，采用保守静态风险结论重建信号；须结合策略版本审计。",
+        "检测到 14 处时间缺口，估算缺失 28 根 K 线；缺口区间无成交模拟。",
+        "未提供逐点历史风险快照，信号重建统一采用静态风险结论 PASS；与影子运行逐点风险结论可能存在差异。",
+        "股票仅使用日线收盘后快照，按 T+1 开盘 shift(1) 成交；未模拟盘前盘后流动性、拆单冲击与印花税/过户费。",
+        "收盘价时间可能距信号时点数小时（非 24/7 市场），质量口径为 stale 而非 invalid。",
+        "策略参数：{\"lookback\":20,\"entryZ\":-1.5,\"exitZ\":0.2}；策略签名：strat-58a7bbb5"
+      ]
+    },
+    {
+      "config": {
+        "symbol": "BTC-26MAR27-40000-C",
+        "assetClass": "derivative",
+        "source": "deribit",
+        "interval": "1d",
+        "startTs": 1790812800000,
+        "endTs": 1798416000000,
+        "initialCash": 10000,
+        "startupCandleCount": 25,
+        "strategyId": "ring_score",
+        "parameters": {},
+        "validateRolling": true
+      },
+      "strategyVersion": "ring_score@1.0.0",
+      "registrySignature": "strat-79e72da2",
+      "engineVersion": "0.8.0",
+      "reportHash": "d692b219",
+      "candleCount": 88,
+      "metrics": {
+        "totalReturnPct": -0.01526196729937368,
+        "winRate": 0,
+        "profitFactor": 0,
+        "maxDrawdownPct": 0.02846628088005235,
+        "avgHoldingMs": 0,
+        "tradeCount": 1,
+        "finalEquity": 9998.473803270062,
+        "sharpe": -1.2228363974902936,
+        "sortino": -1.3269236523894996,
+        "calmar": -2.248782746445582,
+        "baselineReturnPct": -52.48091603053435,
+        "excessReturnPct": 52.46565406323498
+      },
+      "coverage": {
+        "startTs": 1790841600000,
+        "endTs": 1798358400000,
+        "gaps": 0,
+        "limitations": []
+      },
+      "validation": {
+        "inSampleReturnPct": 0.003303611806360074,
+        "outOfSampleReturnPct": 0,
+        "noLeakage": true,
+        "notes": [
+          "训练段与测试段按时间戳严格切分；每段独立运行 shift(1) 引擎，训练段指标仅使用训练段 K 线。",
+          "段间不传递挂起信号，避免切分边界的信号泄漏。",
+          "滚动窗口每段内部按相同比例切分训练/测试，窗口之间按时间顺序推进。"
+        ]
+      },
+      "limitations": [
+        "纯历史模拟：无真实下单、无 API Key、无链上广播，不代表实盘可执行结果。",
+        "滑点为模型假设（config.slippage 与撮合冲击），不等同于真实市场冲击与深度变化。",
+        "不实现 Alpha/Beta 归因（v0.8.0 明确不做，不杜撰归因指标）。",
+        "无幸存者偏差消除保证：仅覆盖 D1 中已采集标的与区间，退市/下架标的可能缺失。",
+        "盘口/池流动性由历史 K 线成交额与模型假设构造，非真实逐笔盘口回放。",
+        "历史风险快照若未逐点存储，采用保守静态风险结论重建信号；须结合策略版本审计。",
+        "未提供逐点历史风险快照，信号重建统一采用静态风险结论 PASS；与影子运行逐点风险结论可能存在差异。",
+        "期权以权利金价格序列回测，未模拟希腊值、到期归零、行权交割与隐含波动率曲面变化。",
+        "隐含杠杆与保证金率 20% 仅作披露参数，不代表交易所实际保证金要求。",
+        "策略参数：{\"entryThreshold\":60,\"exitThreshold\":40,\"confidenceMin\":0.5}；策略签名：strat-79e72da2"
+      ]
+    },
+    {
+      "config": {
+        "symbol": "BTC-26MAR27-40000-C",
+        "assetClass": "derivative",
+        "source": "deribit",
+        "interval": "1d",
+        "startTs": 1790812800000,
+        "endTs": 1798416000000,
+        "initialCash": 10000,
+        "startupCandleCount": 25,
+        "strategyId": "momentum_breakout",
+        "parameters": {},
+        "validateRolling": true
+      },
+      "strategyVersion": "momentum_breakout@1.0.0",
+      "registrySignature": "strat-7e3b40fa",
+      "engineVersion": "0.8.0",
+      "reportHash": "b3888fd2",
+      "candleCount": 88,
+      "metrics": {
+        "totalReturnPct": 0,
+        "winRate": 0,
+        "profitFactor": 0,
+        "maxDrawdownPct": 0,
+        "avgHoldingMs": 0,
+        "tradeCount": 0,
+        "finalEquity": 10000,
+        "sharpe": 0,
+        "sortino": 0,
+        "calmar": 0,
+        "baselineReturnPct": -52.48091603053435,
+        "excessReturnPct": 52.48091603053435
+      },
+      "coverage": {
+        "startTs": 1790841600000,
+        "endTs": 1798358400000,
+        "gaps": 0,
+        "limitations": []
+      },
+      "validation": {
+        "inSampleReturnPct": 0,
+        "outOfSampleReturnPct": 0,
+        "noLeakage": true,
+        "notes": [
+          "训练段与测试段按时间戳严格切分；每段独立运行 shift(1) 引擎，训练段指标仅使用训练段 K 线。",
+          "段间不传递挂起信号，避免切分边界的信号泄漏。",
+          "滚动窗口每段内部按相同比例切分训练/测试，窗口之间按时间顺序推进。"
+        ]
+      },
+      "limitations": [
+        "纯历史模拟：无真实下单、无 API Key、无链上广播，不代表实盘可执行结果。",
+        "滑点为模型假设（config.slippage 与撮合冲击），不等同于真实市场冲击与深度变化。",
+        "不实现 Alpha/Beta 归因（v0.8.0 明确不做，不杜撰归因指标）。",
+        "无幸存者偏差消除保证：仅覆盖 D1 中已采集标的与区间，退市/下架标的可能缺失。",
+        "盘口/池流动性由历史 K 线成交额与模型假设构造，非真实逐笔盘口回放。",
+        "历史风险快照若未逐点存储，采用保守静态风险结论重建信号；须结合策略版本审计。",
+        "未提供逐点历史风险快照，信号重建统一采用静态风险结论 PASS；与影子运行逐点风险结论可能存在差异。",
+        "期权以权利金价格序列回测，未模拟希腊值、到期归零、行权交割与隐含波动率曲面变化。",
+        "隐含杠杆与保证金率 20% 仅作披露参数，不代表交易所实际保证金要求。",
+        "策略参数：{\"lookback\":20,\"volumeMultiplier\":1.2,\"exitLookback\":10}；策略签名：strat-7e3b40fa"
+      ]
+    },
+    {
+      "config": {
+        "symbol": "BTC-26MAR27-40000-C",
+        "assetClass": "derivative",
+        "source": "deribit",
+        "interval": "1d",
+        "startTs": 1790812800000,
+        "endTs": 1798416000000,
+        "initialCash": 10000,
+        "startupCandleCount": 25,
+        "strategyId": "mean_reversion",
+        "parameters": {},
+        "validateRolling": true
+      },
+      "strategyVersion": "mean_reversion@1.0.0",
+      "registrySignature": "strat-58a7bbb5",
+      "engineVersion": "0.8.0",
+      "reportHash": "e133d778",
+      "candleCount": 88,
+      "metrics": {
+        "totalReturnPct": -0.019673795388530646,
+        "winRate": 0,
+        "profitFactor": 0,
+        "maxDrawdownPct": 0.03068148227434961,
+        "avgHoldingMs": 0,
+        "tradeCount": 1,
+        "finalEquity": 9998.032620461147,
+        "sharpe": -1.4747259924417775,
+        "sortino": -1.5881002011629948,
+        "calmar": -2.689359819326244,
+        "baselineReturnPct": -52.48091603053435,
+        "excessReturnPct": 52.461242235145825
+      },
+      "coverage": {
+        "startTs": 1790841600000,
+        "endTs": 1798358400000,
+        "gaps": 0,
+        "limitations": []
+      },
+      "validation": {
+        "inSampleReturnPct": 0.00033593418360400307,
+        "outOfSampleReturnPct": 0,
+        "noLeakage": true,
+        "notes": [
+          "训练段与测试段按时间戳严格切分；每段独立运行 shift(1) 引擎，训练段指标仅使用训练段 K 线。",
+          "段间不传递挂起信号，避免切分边界的信号泄漏。",
+          "滚动窗口每段内部按相同比例切分训练/测试，窗口之间按时间顺序推进。"
+        ]
+      },
+      "limitations": [
+        "纯历史模拟：无真实下单、无 API Key、无链上广播，不代表实盘可执行结果。",
+        "滑点为模型假设（config.slippage 与撮合冲击），不等同于真实市场冲击与深度变化。",
+        "不实现 Alpha/Beta 归因（v0.8.0 明确不做，不杜撰归因指标）。",
+        "无幸存者偏差消除保证：仅覆盖 D1 中已采集标的与区间，退市/下架标的可能缺失。",
+        "盘口/池流动性由历史 K 线成交额与模型假设构造，非真实逐笔盘口回放。",
+        "历史风险快照若未逐点存储，采用保守静态风险结论重建信号；须结合策略版本审计。",
+        "未提供逐点历史风险快照，信号重建统一采用静态风险结论 PASS；与影子运行逐点风险结论可能存在差异。",
+        "期权以权利金价格序列回测，未模拟希腊值、到期归零、行权交割与隐含波动率曲面变化。",
+        "隐含杠杆与保证金率 20% 仅作披露参数，不代表交易所实际保证金要求。",
+        "策略参数：{\"lookback\":20,\"entryZ\":-1.5,\"exitZ\":0.2}；策略签名：strat-58a7bbb5"
+      ]
+    }
+  ],
+  "reproducibility": {
+    "deterministic": true,
+    "allHashesMatch": true,
+    "mismatchedRunIds": []
+  },
+  "limitations": [
+    "所有指标均为纯历史模拟，不构成收益保证或实盘绩效证据；不含 Alpha/Beta 归因。",
+    "未提供真实逐笔盘口、资金费率、税费与滑点分布；成本模型假设随报告逐项披露。",
+    "样本覆盖不足或无成交的策略结果不得用于策略上线决策。"
+  ]
+}
