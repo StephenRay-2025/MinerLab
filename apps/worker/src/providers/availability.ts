@@ -101,6 +101,7 @@ export const MULTI_ASSET_EGRESS_TARGETS: readonly MultiAssetCollectionTarget[] =
   ...CRYPTO_PAIR_TARGETS,
   { source: "binance_futures", symbol: "BTC/USDT", assetClass: "crypto_perp" },
   { source: "bitget_futures", symbol: "BTC/USDT", assetClass: "crypto_perp" },
+  { source: "okx_swap", symbol: "BTC-USDT-SWAP", assetClass: "crypto_perp" },
   { source: "yahoo_finance", symbol: "AAPL", assetClass: "equity" },
   { source: "cnbc_quote", symbol: "AAPL", assetClass: "equity" },
   { source: "twelve_data", symbol: "AAPL", assetClass: "equity" },

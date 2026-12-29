@@ -20,6 +20,7 @@ import { parseTicker as parseDeribit } from "../../src/providers/deribit";
 import { parseTicker as parseGateio } from "../../src/providers/gateio";
 import { parseTicker as parseMexc } from "../../src/providers/mexc";
 import { parseTicker as parseOkx } from "../../src/providers/okx-options";
+import { parseTicker as parseOkxSwap } from "../../src/providers/okx-swap";
 import { parseTicker as parseTwelveData } from "../../src/providers/twelve-data";
 import { parseTicker as parseYahoo } from "../../src/providers/yahoo-finance";
 
@@ -85,6 +86,35 @@ describe("G1 multi-asset provider parsers (real upstream shapes)", () => {
       markPrice: 48499.5,
       fundingRate: -0.000022,
       openInterest: 38167.857,
+      quality: "fresh",
+    });
+
+    const okxSwap = parseOkxSwap(
+      {
+        code: "0",
+        msg: "",
+        data: [
+          {
+            instType: "SWAP",
+            instId: "BTC-USDT-SWAP",
+            last: "48680.1",
+            askPx: "48680.1",
+            bidPx: "48680",
+            open24h: "48194.8",
+            high24h: "49300",
+            low24h: "48060.8",
+            vol24h: "11103783.38",
+            ts: String(NOW),
+          },
+        ],
+      },
+      NOW,
+    );
+    expect(okxSwap).toMatchObject({
+      symbol: "BTC-USDT-SWAP",
+      source: "okx_swap",
+      assetClass: "crypto_perp",
+      last: 48680.1,
       quality: "fresh",
     });
   });
