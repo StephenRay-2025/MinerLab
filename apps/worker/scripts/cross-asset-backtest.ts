@@ -1,7 +1,7 @@
 /**
  * #82 跨资产标准化回测执行脚本（ADR-0012）：
- * 从四个资产类别的公共只读历史 K 线接口拉取真实日线，对齐共同时间窗口，
- * 用策略注册表（#81）的 3 种策略 × 4 类资产执行 12 组标准化回测，
+ * 从四个资产类别的公共只读历史 K 线接口拉取真实日线（按 Actions 出口可达性顺序回退），
+ * 对齐共同时间窗口，用策略注册表（#81）的 3 种策略 × 4 类资产执行 12 组标准化回测，
  * 输出固定口径指标、无泄漏时间切分与双次哈希一致性证据。
  *
  * 用法：pnpm --filter @memelab/worker cross-asset:backtest
@@ -22,13 +22,16 @@ const TIMEOUT_MS = 20_000;
 const LIMIT = 90;
 const DAY_MS = 86_400_000;
 
-interface SeriesSpec {
-  assetClass: AssetClass;
+interface SourceSpec {
   source: SourceId;
   symbol: string;
-  interval: string;
   url: string;
   parse: (raw: unknown) => OHLCV[];
+}
+interface SeriesSpec {
+  assetClass: AssetClass;
+  interval: string;
+  sources: readonly SourceSpec[];
 }
 
 const num = (v: unknown): number => {
@@ -39,101 +42,154 @@ const num = (v: unknown): number => {
 
 const sortCandles = (candles: OHLCV[]): OHLCV[] => candles.slice().sort((a, b) => a[0] - b[0]);
 
+const parseOhlcvRows = (rows: unknown[][]): OHLCV[] =>
+  sortCandles(
+    rows.map((row) => [
+      num(row[0]),
+      num(row[1]),
+      num(row[2]),
+      num(row[3]),
+      num(row[4]),
+      num(row[5]),
+    ]),
+  );
+
 const SPEC: readonly SeriesSpec[] = [
   {
     assetClass: "crypto_spot",
-    source: "binance",
-    symbol: "ETH/USDT",
     interval: "1d",
-    url: `https://api.binance.com/api/v3/klines?symbol=ETHUSDT&interval=1d&limit=${LIMIT}`,
-    parse: (raw) => {
-      if (!Array.isArray(raw)) throw new Error("Invalid Binance klines");
-      return sortCandles(
-        raw.map((row: unknown[]) => [
-          num(row[0]),
-          num(row[1]),
-          num(row[2]),
-          num(row[3]),
-          num(row[4]),
-          num(row[5]),
-        ]),
-      );
-    },
+    sources: [
+      {
+        source: "gateio",
+        symbol: "ETH/USDT",
+        url: `https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair=ETH_USDT&interval=1d&limit=${LIMIT}`,
+        parse: (raw) => {
+          if (!Array.isArray(raw)) throw new Error("Invalid Gate.io candlesticks");
+          // Gate.io spot 行：[ts(秒), quoteVolume, close, high, low, open, baseVolume, closed]
+          return sortCandles(
+            raw.map((row: unknown[]) => [
+              num(row[0]) * 1000,
+              num(row[5]),
+              num(row[3]),
+              num(row[4]),
+              num(row[2]),
+              num(row[6]),
+            ]),
+          );
+        },
+      },
+      {
+        source: "binance",
+        symbol: "ETH/USDT",
+        url: `https://api.binance.com/api/v3/klines?symbol=ETHUSDT&interval=1d&limit=${LIMIT}`,
+        parse: (raw) => {
+          if (!Array.isArray(raw)) throw new Error("Invalid Binance klines");
+          return parseOhlcvRows(raw as unknown[][]);
+        },
+      },
+    ],
   },
   {
     assetClass: "crypto_perp",
-    source: "bitget_futures",
-    symbol: "BTC/USDT",
     interval: "1d",
-    url: `https://api.bitget.com/api/v2/mix/market/candles?symbol=BTCUSDT&productType=USDT-FUTURES&granularity=1D&limit=${LIMIT}`,
-    parse: (raw) => {
-      const payload = raw as { code: string; data: unknown[][] };
-      if (payload.code !== "00000" || !Array.isArray(payload.data)) {
-        throw new Error("Invalid Bitget futures candles");
-      }
-      return sortCandles(
-        payload.data.map((row) => [
-          num(row[0]),
-          num(row[1]),
-          num(row[2]),
-          num(row[3]),
-          num(row[4]),
-          num(row[5]),
-        ]),
-      );
-    },
+    sources: [
+      {
+        source: "bitget_futures",
+        symbol: "BTC/USDT",
+        url: `https://api.bitget.com/api/v2/mix/market/candles?symbol=BTCUSDT&productType=USDT-FUTURES&granularity=1D&limit=${LIMIT}`,
+        parse: (raw) => {
+          const payload = raw as { code: string; data: unknown[][] };
+          if (payload.code !== "00000" || !Array.isArray(payload.data)) {
+            throw new Error("Invalid Bitget futures candles");
+          }
+          return parseOhlcvRows(payload.data);
+        },
+      },
+      {
+        source: "okx_swap",
+        symbol: "BTC-USDT-SWAP",
+        url: `https://www.okx.com/api/v5/market/candles?instId=BTC-USDT-SWAP&bar=1D&limit=${LIMIT}`,
+        parse: (raw) => {
+          const payload = raw as { code: string; data: unknown[][] };
+          if (payload.code !== "0" || !Array.isArray(payload.data)) {
+            throw new Error("Invalid OKX swap candles");
+          }
+          return parseOhlcvRows(payload.data);
+        },
+      },
+    ],
   },
   {
     assetClass: "equity",
-    source: "twelve_data",
-    symbol: "AAPL",
     interval: "1d",
-    url: `https://api.twelvedata.com/time_series?symbol=AAPL&interval=1day&outputsize=${LIMIT}&apikey=demo`,
-    parse: (raw) => {
-      const payload = raw as { status: string; values?: Array<Record<string, string>> };
-      if (payload.status !== "ok" || !Array.isArray(payload.values)) {
-        throw new Error("Invalid Twelve Data time series");
-      }
-      return sortCandles(
-        payload.values.map((v) => [
-          Date.parse(`${v.datetime}T00:00:00Z`),
-          num(v.open),
-          num(v.high),
-          num(v.low),
-          num(v.close),
-          num(v.volume),
-        ]),
-      );
-    },
+    sources: [
+      {
+        source: "twelve_data",
+        symbol: "AAPL",
+        url: `https://api.twelvedata.com/time_series?symbol=AAPL&interval=1day&outputsize=${LIMIT}&apikey=demo`,
+        parse: (raw) => {
+          const payload = raw as { status: string; values?: Array<Record<string, string>> };
+          if (payload.status !== "ok" || !Array.isArray(payload.values)) {
+            throw new Error("Invalid Twelve Data time series");
+          }
+          return sortCandles(
+            payload.values.map((v) => [
+              Date.parse(`${v.datetime}T00:00:00Z`),
+              num(v.open),
+              num(v.high),
+              num(v.low),
+              num(v.close),
+              num(v.volume),
+            ]),
+          );
+        },
+      },
+    ],
   },
   {
     assetClass: "derivative",
-    source: "deribit",
-    symbol: "BTC-26MAR27-40000-C",
     interval: "1d",
-    url: `https://www.deribit.com/api/v2/public/get_tradingview_chart_data?instrument_name=BTC-26MAR27-40000-C&start_timestamp=${Date.now() - (LIMIT + 2) * DAY_MS}&end_timestamp=${Date.now()}&resolution=1D`,
-    parse: (raw) => {
-      const result = (raw as { result?: Record<string, unknown> }).result;
-      if (!result || !Array.isArray(result.ticks) || !Array.isArray(result.close)) {
-        throw new Error("Invalid Deribit chart data");
-      }
-      const ticks = result.ticks as number[];
-      const open = result.open as number[];
-      const high = result.high as number[];
-      const low = result.low as number[];
-      const close = result.close as number[];
-      const volume = result.volume as number[];
-      return sortCandles(
-        ticks.map((ts, i) => [
-          num(ts),
-          num(open[i]),
-          num(high[i]),
-          num(low[i]),
-          num(close[i]),
-          num(volume[i]),
-        ]),
-      );
-    },
+    sources: [
+      {
+        source: "deribit",
+        symbol: "BTC-26MAR27-40000-C",
+        url: `https://www.deribit.com/api/v2/public/get_tradingview_chart_data?instrument_name=BTC-26MAR27-40000-C&start_timestamp=${Date.now() - (LIMIT + 2) * DAY_MS}&end_timestamp=${Date.now()}&resolution=1D`,
+        parse: (raw) => {
+          const result = (raw as { result?: Record<string, unknown> }).result;
+          if (!result || !Array.isArray(result.ticks) || !Array.isArray(result.close)) {
+            throw new Error("Invalid Deribit chart data");
+          }
+          const ticks = result.ticks as number[];
+          const open = result.open as number[];
+          const high = result.high as number[];
+          const low = result.low as number[];
+          const close = result.close as number[];
+          const volume = result.volume as number[];
+          return sortCandles(
+            ticks.map((ts, i) => [
+              num(ts),
+              num(open[i]),
+              num(high[i]),
+              num(low[i]),
+              num(close[i]),
+              num(volume[i]),
+            ]),
+          );
+        },
+      },
+      {
+        source: "okx_options",
+        symbol: "BTC-USD-270326-40000-C",
+        url: `https://www.okx.com/api/v5/market/candles?instId=BTC-USD-270326-40000-C&bar=1D&limit=${LIMIT}`,
+        parse: (raw) => {
+          const payload = raw as { code: string; data: unknown[][] };
+          if (payload.code !== "0" || !Array.isArray(payload.data)) {
+            throw new Error("Invalid OKX option candles");
+          }
+          return parseOhlcvRows(payload.data);
+        },
+      },
+    ],
   },
 ];
 
@@ -159,30 +215,36 @@ async function main(): Promise<void> {
   let windowStart = 0;
   let windowEnd = Number.MAX_SAFE_INTEGER;
 
-  for (const spec of SPEC) {
-    const raw = await getJson(spec.url);
-    const candles = spec.parse(raw);
-    if (candles.length < 40)
-      throw new Error(`Insufficient candles for ${spec.assetClass}: ${candles.length}`);
+  for (const series of SPEC) {
+    let loaded: { spec: SourceSpec; candles: OHLCV[] } | null = null;
+    const failures: string[] = [];
+    for (const spec of series.sources) {
+      try {
+        const raw = await getJson(spec.url);
+        const candles = spec.parse(raw);
+        if (candles.length < 40) throw new Error(`only ${candles.length} candles`);
+        loaded = { spec, candles };
+        break;
+      } catch (err) {
+        failures.push(`${spec.source}: ${err instanceof Error ? err.message : "error"}`);
+      }
+    }
+    if (!loaded)
+      throw new Error(`All sources failed for ${series.assetClass}: ${failures.join("; ")}`);
+    const { spec, candles } = loaded;
     windowStart = Math.max(windowStart, candles[0][0]);
     windowEnd = Math.min(windowEnd, candles[candles.length - 1][0]);
-    const key = `${spec.assetClass}:${spec.source}:${spec.symbol}:${spec.interval}`;
+    const key = `${series.assetClass}:${spec.source}:${spec.symbol}:${series.interval}`;
     candleMap[key] = candles;
     console.log(
-      `loaded ${spec.assetClass.padEnd(13)} ${spec.source.padEnd(16)} ${spec.symbol.padEnd(22)} ${candles.length} candles (${new Date(candles[0][0]).toISOString().slice(0, 10)} ~ ${new Date(candles[candles.length - 1][0]).toISOString().slice(0, 10)})`,
+      `loaded ${series.assetClass.padEnd(13)} ${spec.source.padEnd(16)} ${spec.symbol.padEnd(22)} ${candles.length} candles (${new Date(candles[0][0]).toISOString().slice(0, 10)} ~ ${new Date(candles[candles.length - 1][0]).toISOString().slice(0, 10)})${failures.length ? ` fallbackAfter=${failures.join(" | ")}` : ""}`,
     );
-  }
-
-  const aligned: Record<string, OHLCV[]> = {};
-  for (const [key, candles] of Object.entries(candleMap)) {
-    aligned[key] = candles.filter((c) => c[0] >= windowStart && c[0] <= windowEnd);
-    const spec = SPEC.find((s) => key === `${s.assetClass}:${s.source}:${s.symbol}:${s.interval}`)!;
     for (const strategyId of strategies) {
       configs.push({
         symbol: spec.symbol,
-        assetClass: spec.assetClass,
+        assetClass: series.assetClass,
         source: spec.source,
-        interval: spec.interval,
+        interval: series.interval,
         startTs: windowStart,
         endTs: windowEnd,
         initialCash: 10_000,
@@ -193,8 +255,14 @@ async function main(): Promise<void> {
       });
     }
   }
+
+  const aligned: Record<string, OHLCV[]> = {};
+  for (const [key, candles] of Object.entries(candleMap)) {
+    aligned[key] = candles.filter((c) => c[0] >= windowStart && c[0] <= windowEnd);
+  }
+  const firstKey = Object.keys(aligned)[0];
   console.log(
-    `aligned common window: ${new Date(windowStart).toISOString().slice(0, 10)} ~ ${new Date(windowEnd).toISOString().slice(0, 10)} (${aligned[Object.keys(aligned)[0]].length} candles)`,
+    `aligned common window: ${new Date(windowStart).toISOString().slice(0, 10)} ~ ${new Date(windowEnd).toISOString().slice(0, 10)} (${aligned[firstKey].length} candles)`,
   );
 
   const report: CrossAssetSuiteReport = runCrossAssetSuite(configs, aligned, Date.now());
