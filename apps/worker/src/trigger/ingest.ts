@@ -1,7 +1,7 @@
 import { sourceIdSchema, tickerSchema } from "@memelab/contracts";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
-import { EGRESS_COLLECTION_ENABLED } from "../providers/availability";
+import { activeCollectionTargets, EGRESS_COLLECTION_ENABLED } from "../providers/availability";
 import { findLeaseByIdempotencyKey } from "../repositories/hardening";
 import { insertProviderCall, insertTicker, updateSourceHealth } from "../repositories/market-data";
 import { MARKET_GLOBAL_CIRCUIT_KEY } from "../scheduler/market-cron";
@@ -96,6 +96,11 @@ export async function handleIngest(c: AppContext): Promise<Response> {
       const hardening = createHardeningService({ db: c.env.DB, now: () => now });
       await hardening.recordEgressRecovery(`provider:${body.source}`);
       await hardening.recordEgressRecovery(MARKET_GLOBAL_CIRCUIT_KEY);
+      // 策略 C 下边缘采集源不由 Actions 出口覆盖；出口成功时一并解除其按源熔断，
+      // 避免边缘 429 累积 OPEN 后再次触发全局安全暂停。
+      for (const target of activeCollectionTargets()) {
+        await hardening.recordEgressRecovery(`provider:${target.source}`);
+      }
     }
   } else {
     await insertProviderCall(c.env.DB, {

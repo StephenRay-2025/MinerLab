@@ -158,6 +158,9 @@ describe("signed ingest endpoint (ADR-0010)", () => {
       circuitOptions: { ...DEFAULT_CIRCUIT_OPTIONS, failureThreshold: 1 },
     });
     await hardening.recordCircuitFailure(MARKET_GLOBAL_CIRCUIT_KEY, "ALL_SOURCES_FAILED");
+    for (let i = 0; i < 3; i += 1) {
+      await hardening.recordCircuitFailure("provider:dex_screener", "RATE_LIMIT_EXCEEDED");
+    }
     expect((await hardening.getSafetyPause()).active).toBe(true);
 
     const body = JSON.stringify({
@@ -178,6 +181,10 @@ describe("signed ingest endpoint (ADR-0010)", () => {
       .bind(MARKET_GLOBAL_CIRCUIT_KEY)
       .first<Record<string, unknown>>();
     expect(circuit?.state).toBe("CLOSED");
+    const edgeCircuit = await env.DB.prepare(
+      "SELECT state FROM circuit_breaker_state WHERE breaker_key = 'provider:dex_screener'",
+    ).first<Record<string, unknown>>();
+    expect(edgeCircuit?.state).toBe("CLOSED");
     expect((await hardening.getSafetyPause()).active).toBe(false);
 
     const incidents = await env.DB.prepare(
