@@ -17,8 +17,14 @@ import {
   unsupported,
 } from "./types";
 
-/** SafeTrade 官方公开 REST API（https://safetrade.com/api，Swagger 1.0 / Base URL safe.trade/api/v2）。 */
-const BASE = "https://safe.trade/api/v2/trade/public/tickers";
+/**
+ * SafeTrade 官方公开 REST API（https://safetrade.com/api，Swagger 1.0 / Base URL safe.trade/api/v2）。
+ * 两个官方域名提供同一 API；按出口可达性顺序回退，避免单一主机被 Cloudflare 边缘阻断。
+ */
+const BASES = [
+  "https://safetrade.com/api/v2/trade/public/tickers",
+  "https://safe.trade/api/v2/trade/public/tickers",
+] as const;
 
 /**
  * SafeTrade 公开端点受 Cloudflare 人机校验保护：默认 fetch UA 会返回 403
@@ -107,21 +113,28 @@ export const safetradeProvider: Provider = {
 
   async fetchTicker(req: TickerRequest): Promise<Ticker> {
     const market = marketIdForSymbol(req.symbol);
-    let raw: SafeTradeTicker;
-    try {
-      raw = await fetchJson<SafeTradeTicker>(
-        `${BASE}/${encodeURIComponent(market)}`,
-        req.fetch,
-        multiAssetHttpOptions(req, SOURCE),
-        { headers: { ...SAFETRADE_HEADERS } },
-      );
-    } catch (err) {
-      if (err instanceof ExchangeNotAvailable && err.status === 404) {
-        throw new SymbolNotFound(SOURCE);
+    let raw: SafeTradeTicker | null = null;
+    let lastError: unknown = null;
+    let notFound = false;
+    for (const base of BASES) {
+      try {
+        raw = await fetchJson<SafeTradeTicker>(
+          `${base}/${encodeURIComponent(market)}`,
+          req.fetch,
+          multiAssetHttpOptions(req, SOURCE, 1),
+          { headers: { ...SAFETRADE_HEADERS } },
+        );
+        break;
+      } catch (err) {
+        if (err instanceof ExchangeNotAvailable && err.status === 404) notFound = true;
+        lastError = err;
       }
-      throw err;
     }
-    if (!raw || !("last" in raw)) throw new InvalidResponse(SOURCE);
+    if (raw == null) {
+      if (notFound) throw new SymbolNotFound(SOURCE);
+      throw lastError ?? new InvalidResponse(SOURCE);
+    }
+    if (!("last" in raw)) throw new InvalidResponse(SOURCE);
     const ticker = parseTicker(raw, req.now());
     if (ticker.quality === "invalid") throw new InvalidResponse(SOURCE);
     return { ...ticker, raw: sanitizeRaw(raw) };
