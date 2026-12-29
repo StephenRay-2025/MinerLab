@@ -33,8 +33,18 @@
 | `equity`      | `yahoo_finance` AAPL、`cnbc_quote` AAPL                             | 均 HTTP 200（需浏览器 User-Agent）                                  |
 | `derivative`  | `deribit` BTC-30DEC26-48000-C、`okx_options` BTC-USD-261230-48000-C | 均 HTTP 200，含真实 `last_price`/`last` 与成交量                    |
 
-## 4. G1 Gate 当前状态：未通过（待生产 Actions 回推实证）
+## 4. G1 Gate 最终状态：已通过（2026-12-29 17:05）
 
-- 生产 `/health`：`status=degraded`，`safetyPaused=false`、`circuit.openCount=0`、`healthySources=3`、`downSources=2`、`unconfiguredSources=8`、`totalSources=13`；新增 8 源处于 `not_configured`（未伪造 healthy）。
-- Actions `workflow_dispatch` run `52482051732`（`task=market`，涵盖 20 目标出口采集 + HMAC 回推）提交后处于 `queued`，GitHub runner 尚未分配；当前无 `in_progress` 或并发组占用，属平台排队延迟。
-- 待该运行完成后核验：`source_status` 四类资产出现 `healthy`、D1 `market_ticker` 含 `crypto_perp`/`equity`/`derivative` 且四对虚拟币中真实挂牌对有行、`provider_call_log` 对未挂牌对记录 `SYMBOL_NOT_FOUND`；全部满足且无未闭环 P1 后，方可勾选 G1 Gate 并进入 #81。
+生产 Actions run `52487423310`（`task=market`，22 目标出口采集 + HMAC 回推）`success`，`ok=14 failed=8`、22 次 ingest 全部 200、`trigger status=202`。
+
+| 资产类别      | healthy 源数 | 源清单                                         |
+| ------------- | ------------ | ---------------------------------------------- |
+| `crypto_spot` | 4            | `dex_screener`、`solana_rpc`、`gateio`、`mexc` |
+| `crypto_perp` | 2            | `bitget_futures`、`okx_swap`                   |
+| `equity`      | 2            | `cnbc_quote`、`twelve_data`                    |
+| `derivative`  | 2            | `deribit`、`okx_options`                       |
+
+- 生产 `/health`：`healthySources=10`、`downSources=5`、`unconfiguredSources=0`、`totalSources=15`、`safetyPaused=false`、`circuit.openCount=0`；5 个 down 源如实保留稳定错误码（`EXCHANGE_NOT_AVAILABLE` / `RATE_LIMIT_EXCEEDED` / `SYMBOL_NOT_FOUND`），未伪造健康。
+- `market_ticker` 四类均有真实行：`crypto_spot` 57、`crypto_perp` 6、`equity` 4、`derivative` 10；`PRL/USDT` 3 源、`ETH/USDT` 3 源真实落库，`PRL/BTC` 与 `QUANTUS/USDT` 如实 `SYMBOL_NOT_FOUND`。
+- 过程中修复的三个真实缺陷：Bitget 未挂牌 400 → `SYMBOL_NOT_FOUND`；股票收盘时间戳被 5 分钟加密窗口误判 `invalid` → 资产类别感知新鲜度；Binance Futures 451 导致合约类仅 1 healthy → 补 `okx_swap`。
+- 全仓 **178 用例全绿**（worker 173 + dashboard 5），`SIM_ONLY` 守卫未改动，无未闭环 P1。
