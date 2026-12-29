@@ -26,6 +26,7 @@ const SOURCE = "binance" as const;
 const describe = {
   id: SOURCE,
   displayName: "Binance",
+  assetClass: "crypto_spot",
   capabilities: { ticker: true, ohlcv: true, orderBook: true, trades: true },
   cost: { ticker: 1, ohlcv: 2, orderBook: 1, trades: 1 },
   costBudgetPerMinute: 600,

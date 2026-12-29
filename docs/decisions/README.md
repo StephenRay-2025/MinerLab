@@ -12,7 +12,7 @@
 
 ## 当前状态说明
 
-本批 ADR（ADR-0001 ～ ADR-0010）基于 2026-12-21 的 GitHub 多线程调研（见 `docs/DEVELOPMENT_DIRECTIONS_v0.2_v0.9.md`）与 2026-12-24 的外部调度/出口采集决策形成，覆盖 v0.2.0 至 v0.9.0 各版本的核心技术选型。**项目所有者已全部确认接受，状态均为「已接受（Accepted）」，可进入实施**；各版本的可执行计划见 `docs/phases/vX.Y.0/PLAN.md`。
+本批 ADR（ADR-0001 ～ ADR-0011）基于 2026-12-21 的 GitHub 多线程调研（见 `docs/DEVELOPMENT_DIRECTIONS_v0.2_v0.9.md`）、2026-12-24 的外部调度/出口采集决策与 2026-12-29 的 AlphaEngine G1 多资产扩展决策形成，覆盖 v0.2.0 至 v0.9.0 及 G1 阶段的核心技术选型。**项目所有者已全部确认接受，状态均为「已接受（Accepted）」，可进入实施**；各版本的可执行计划见 `docs/phases/vX.Y.0/PLAN.md` 与 `docs/phases/G1_MULTI_ASSET_PLAN.md`。
 
 ## 索引
 
@@ -29,6 +29,7 @@
   ADR-0008    稳定性采用幂等租约 + 限流熔断 + 可观测性，评估 Durable Object  已接受     v0.9.0
   ADR-0009    外部 GitHub Actions cron + HMAC 签名端点替代 Workers Cron     已接受     v0.9.0
   ADR-0010    策略 C：GitHub Actions 出口采集 + HMAC 签名回推               已接受     v0.9.0
+  ADR-0011    G1 多资产统一契约与只读 Provider 抽象扩展                     已接受     AlphaEngine G1
   ---------- ------------------------------------------------------------ ---------- ----------------
 
 ## 跨 ADR 的一致性约束

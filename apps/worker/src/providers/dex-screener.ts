@@ -26,6 +26,7 @@ const SOURCE = "dex_screener" as const;
 const describe = {
   id: SOURCE,
   displayName: "DEX Screener",
+  assetClass: "crypto_spot",
   capabilities: { ticker: true, ohlcv: false, orderBook: false, trades: false },
   cost: { ticker: 1, ohlcv: 0, orderBook: 0, trades: 0 },
   costBudgetPerMinute: 90,

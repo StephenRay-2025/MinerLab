@@ -1551,7 +1551,15 @@
                               "bitget",
                               "dex_screener",
                               "geckoterminal",
-                              "solana_rpc"
+                              "solana_rpc",
+                              "binance_futures",
+                              "bitget_futures",
+                              "yahoo_finance",
+                              "cnbc_quote",
+                              "deribit",
+                              "okx_options",
+                              "gateio",
+                              "mexc"
                             ]
                           },
                           "scope": {
@@ -1713,7 +1721,15 @@
                                 "bitget",
                                 "dex_screener",
                                 "geckoterminal",
-                                "solana_rpc"
+                                "solana_rpc",
+                                "binance_futures",
+                                "bitget_futures",
+                                "yahoo_finance",
+                                "cnbc_quote",
+                                "deribit",
+                                "okx_options",
+                                "gateio",
+                                "mexc"
                               ]
                             },
                             "interval": {

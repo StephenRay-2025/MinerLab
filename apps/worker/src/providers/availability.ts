@@ -1,4 +1,4 @@
-import type { SourceId } from "@memelab/contracts";
+import { SOURCE_ASSET_CLASS, type AssetClass, type SourceId } from "@memelab/contracts";
 import type { CollectionTarget } from "../services/market-collector";
 
 /**
@@ -76,6 +76,53 @@ export const EGRESS_COLLECTION_TARGETS: readonly CollectionTarget[] = [
 
 export function egressCollectionTargets(): CollectionTarget[] {
   return EGRESS_COLLECTION_TARGETS.map((target) => ({ ...target }));
+}
+
+/**
+ * G1 多资产扩展目标（ADR-0011）：保留旧 5 目标函数语义不变，新增全量出口目标供
+ * `scripts/egress-collector.ts` 串行采集并通过 HMAC 回推。
+ * 四对指定虚拟币纳入 `CRYPTO_PAIR_TARGETS`；上游未挂牌者如实报 SYMBOL_NOT_FOUND。
+ */
+export type MultiAssetCollectionTarget = CollectionTarget & { assetClass: AssetClass };
+
+export const CRYPTO_PAIR_TARGETS: readonly MultiAssetCollectionTarget[] = [
+  { source: "bitget", symbol: "PRL/USDT", assetClass: "crypto_spot" },
+  { source: "bitget", symbol: "PRL/BTC", assetClass: "crypto_spot" },
+  { source: "bitget", symbol: "ETH/USDT", assetClass: "crypto_spot" },
+  { source: "bitget", symbol: "QUANTUS/USDT", assetClass: "crypto_spot" },
+  { source: "binance", symbol: "ETH/USDT", assetClass: "crypto_spot" },
+  { source: "gateio", symbol: "PRL/USDT", assetClass: "crypto_spot" },
+  { source: "gateio", symbol: "ETH/USDT", assetClass: "crypto_spot" },
+  { source: "mexc", symbol: "PRL/USDT", assetClass: "crypto_spot" },
+  { source: "mexc", symbol: "ETH/USDT", assetClass: "crypto_spot" },
+];
+
+export const MULTI_ASSET_EGRESS_TARGETS: readonly MultiAssetCollectionTarget[] = [
+  ...CRYPTO_PAIR_TARGETS,
+  { source: "binance_futures", symbol: "BTC/USDT", assetClass: "crypto_perp" },
+  { source: "bitget_futures", symbol: "BTC/USDT", assetClass: "crypto_perp" },
+  { source: "yahoo_finance", symbol: "AAPL", assetClass: "equity" },
+  { source: "cnbc_quote", symbol: "AAPL", assetClass: "equity" },
+  { source: "deribit", symbol: "BTC-30DEC26-48000-C", assetClass: "derivative" },
+  { source: "okx_options", symbol: "BTC-USD-261230-48000-C", assetClass: "derivative" },
+];
+
+export function cryptoPairTargets(): MultiAssetCollectionTarget[] {
+  return CRYPTO_PAIR_TARGETS.map((target) => ({ ...target }));
+}
+
+export function multiAssetEgressTargets(): MultiAssetCollectionTarget[] {
+  return MULTI_ASSET_EGRESS_TARGETS.map((target) => ({ ...target }));
+}
+
+export function allEgressCollectionTargets(): MultiAssetCollectionTarget[] {
+  return [
+    ...EGRESS_COLLECTION_TARGETS.map((target) => ({
+      ...target,
+      assetClass: SOURCE_ASSET_CLASS[target.source],
+    })),
+    ...MULTI_ASSET_EGRESS_TARGETS.map((target) => ({ ...target })),
+  ];
 }
 
 export function activeCollectionTargets(): CollectionTarget[] {

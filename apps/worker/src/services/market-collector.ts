@@ -1,4 +1,9 @@
-import type { SourceId, Ticker } from "@memelab/contracts";
+import {
+  SOURCE_ASSET_CLASS,
+  type AssetClass,
+  type SourceId,
+  type Ticker,
+} from "@memelab/contracts";
 import {
   getProvider,
   type FetchLike,
@@ -14,6 +19,8 @@ import { insertProviderCall, insertTicker, updateSourceHealth } from "../reposit
 export interface CollectionTarget {
   source: SourceId;
   symbol: string;
+  /** 多资产类别；缺省时按源注册表 SOURCE_ASSET_CLASS 推导。 */
+  assetClass?: AssetClass;
 }
 
 export interface CollectorOptions {
@@ -51,6 +58,7 @@ export async function collectTickers(options: CollectorOptions): Promise<Collect
   const results: CollectionResult[] = [];
 
   for (const target of targets) {
+    const assetClass = target.assetClass ?? SOURCE_ASSET_CLASS[target.source];
     const provider = getProvider(target.source);
     const limiter = new RateLimiter(provider.describe, { now });
     const startedAt = now();
@@ -76,9 +84,9 @@ export async function collectTickers(options: CollectorOptions): Promise<Collect
       if (skipInvalid && fetched.quality === "invalid") {
         errorCode = "INVALID_QUALITY";
       } else {
-        ticker = fetched;
+        ticker = { ...fetched, assetClass: fetched.assetClass ?? assetClass };
         ok = true;
-        await insertTicker(db, fetched, startedAt);
+        await insertTicker(db, ticker, startedAt);
       }
     } catch (err) {
       const pe = toProviderError(err, target.source) as ProviderError;
@@ -90,6 +98,7 @@ export async function collectTickers(options: CollectorOptions): Promise<Collect
     await insertProviderCall(db, {
       id: crypto.randomUUID(),
       source: target.source,
+      assetClass,
       method: "fetchTicker",
       symbol: target.symbol,
       cost,

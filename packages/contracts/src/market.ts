@@ -9,14 +9,46 @@ import { z } from "zod";
 export const dataQualitySchema = z.enum(["fresh", "stale", "invalid"]);
 export type DataQuality = z.infer<typeof dataQualitySchema>;
 
+/**
+ * 资产类别（ADR-0011 / AlphaEngine G1）：
+ * crypto_spot 虚拟币现货、crypto_perp 永续/合约、equity 股票、derivative 二级衍生品（期权等）。
+ */
+export const assetClassSchema = z.enum(["crypto_spot", "crypto_perp", "equity", "derivative"]);
+export type AssetClass = z.infer<typeof assetClassSchema>;
+
 export const sourceIdSchema = z.enum([
   "binance",
   "bitget",
   "dex_screener",
   "geckoterminal",
   "solana_rpc",
+  "binance_futures",
+  "bitget_futures",
+  "yahoo_finance",
+  "cnbc_quote",
+  "deribit",
+  "okx_options",
+  "gateio",
+  "mexc",
 ]);
 export type SourceId = z.infer<typeof sourceIdSchema>;
+
+/** 每个只读数据源所属的资产类别。 */
+export const SOURCE_ASSET_CLASS: Readonly<Record<SourceId, AssetClass>> = {
+  binance: "crypto_spot",
+  bitget: "crypto_spot",
+  dex_screener: "crypto_spot",
+  geckoterminal: "crypto_spot",
+  solana_rpc: "crypto_spot",
+  gateio: "crypto_spot",
+  mexc: "crypto_spot",
+  binance_futures: "crypto_perp",
+  bitget_futures: "crypto_perp",
+  yahoo_finance: "equity",
+  cnbc_quote: "equity",
+  deribit: "derivative",
+  okx_options: "derivative",
+};
 
 /** 统一 Ticker。数值为 number，时间戳为毫秒。 */
 export const tickerSchema = z.object({
@@ -34,8 +66,32 @@ export const tickerSchema = z.object({
   ask: z.number().nullable(),
   quality: dataQualitySchema,
   raw: z.string().nullable(),
+  /** 资产类别，默认 crypto_spot；旧数据兼容缺省。 */
+  assetClass: assetClassSchema.optional(),
+  /** 合约/衍生品扩展字段，均为上游真实发布值，缺失不臆造。 */
+  markPrice: z.number().nullable().optional(),
+  fundingRate: z.number().nullable().optional(),
+  openInterest: z.number().nullable().optional(),
+  impliedVolatility: z.number().nullable().optional(),
 });
 export type Ticker = z.infer<typeof tickerSchema>;
+
+/** 金融工具规格：多资产统一元数据，供回测与风控引用。 */
+export const instrumentSpecSchema = z.object({
+  symbol: z.string().min(1),
+  assetClass: assetClassSchema,
+  base: z.string().min(1),
+  quote: z.string().min(1),
+  expiry: z.string().nullable().optional(),
+  strike: z.number().nullable().optional(),
+  optionType: z.enum(["call", "put"]).nullable().optional(),
+  contractMultiplier: z.number().positive().nullable().optional(),
+  tickSize: z.number().positive().nullable().optional(),
+  settlementCurrency: z.string().nullable().optional(),
+  /** 股票/合约/衍生品真实交易接入须先完成辖区合规审查（CHARTER §2 第 4 条）。 */
+  requiresComplianceReview: z.boolean(),
+});
+export type InstrumentSpec = z.infer<typeof instrumentSpecSchema>;
 
 /** OHLCV 单根 K 线：[timestamp, open, high, low, close, volume]。 */
 export const ohlcvSchema = z.tuple([
@@ -89,6 +145,7 @@ export type ProviderCapabilities = z.infer<typeof providerCapabilitiesSchema>;
 export const providerDescribeSchema = z.object({
   id: sourceIdSchema,
   displayName: z.string(),
+  assetClass: assetClassSchema,
   capabilities: providerCapabilitiesSchema,
   /** 各方法的请求 cost 权重，用于限流计数。 */
   cost: z.object({
@@ -129,6 +186,17 @@ export function normalizeSymbol(raw: string): string {
     }
   }
   return cleaned;
+}
+
+/**
+ * 按资产类别归一化标的符号：
+ * - 虚拟币现货/合约：统一 `BASE/QUOTE`；合约不额外附加后缀，保留交易所原生pair语义。
+ * - 股票/期权：仅去空白并大写（Deribit `BTC-30DEC26-48000-C`、OKX `BTC-USD-261230-48000-C`、
+ *   Yahoo/CNBC `AAPL` 均不能被 `BASE/QUOTE` 规则误拆）。
+ */
+export function normalizeInstrumentSymbol(raw: string, assetClass: AssetClass): string {
+  if (assetClass === "crypto_spot" || assetClass === "crypto_perp") return normalizeSymbol(raw);
+  return raw.trim().toUpperCase();
 }
 
 /**

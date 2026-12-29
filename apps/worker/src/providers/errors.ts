@@ -5,7 +5,9 @@ export type ProviderErrorCode =
   | "REQUEST_TIMEOUT"
   | "EXCHANGE_NOT_AVAILABLE"
   | "INVALID_RESPONSE"
-  | "NOT_SUPPORTED";
+  | "NOT_SUPPORTED"
+  | "SYMBOL_NOT_FOUND"
+  | "NO_LAST_TRADE";
 
 export class ProviderError extends Error {
   constructor(
@@ -59,6 +61,22 @@ export class NotSupported extends ProviderError {
   constructor(source: string, method: string) {
     super("NOT_SUPPORTED", `${method} is not supported by ${source}`, source, false);
     this.name = "NotSupported";
+  }
+}
+
+/** 上游明确无此交易对/合约（如 PRL/BTC、QUANTUS/USDT 在已探测交易所无挂牌）。 */
+export class SymbolNotFound extends ProviderError {
+  constructor(source: string) {
+    super("SYMBOL_NOT_FOUND", "Symbol is not listed by the upstream", source, false);
+    this.name = "SymbolNotFound";
+  }
+}
+
+/** 合约已挂牌但无真实成交价；不得用中间价或 mark 价冒充 last。 */
+export class NoLastTrade extends ProviderError {
+  constructor(source: string) {
+    super("NO_LAST_TRADE", "Upstream has no last traded price", source, false);
+    this.name = "NoLastTrade";
   }
 }
 

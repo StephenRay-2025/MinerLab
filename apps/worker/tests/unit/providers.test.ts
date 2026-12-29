@@ -133,6 +133,7 @@ describe("rate limiter", () => {
   const describeStub = {
     id: "binance" as const,
     displayName: "Binance",
+    assetClass: "crypto_spot" as const,
     capabilities: { ticker: true, ohlcv: true, orderBook: true, trades: true },
     cost: { ticker: 1, ohlcv: 2, orderBook: 1, trades: 1 },
     costBudgetPerMinute: 5,

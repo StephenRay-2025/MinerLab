@@ -8,7 +8,7 @@
  *   默认      采集并回推成功 ticker 或失败报告（不伪造数据）
  */
 import { getProvider, toProviderError } from "../src/providers";
-import { egressCollectionTargets } from "../src/providers/availability";
+import { allEgressCollectionTargets } from "../src/providers/availability";
 import { buildSigningString, computeHmacSha256 } from "../src/trigger/signature";
 
 const INGEST_PATH = "/api/internal/ingest";
@@ -48,7 +48,7 @@ async function main(): Promise<void> {
   let failedCount = 0;
 
   // 串行执行，避免并行触发上游限流（DEX Screener 边缘并行 429 的教训）。
-  for (const target of egressCollectionTargets()) {
+  for (const target of allEgressCollectionTargets()) {
     const started = Date.now();
     const observedAt = started;
     try {
@@ -60,7 +60,9 @@ async function main(): Promise<void> {
       });
       const durationMs = Math.max(0, Date.now() - started);
       okCount += 1;
-      console.log(`${target.source.padEnd(16)} ${target.symbol.padEnd(16)} 200 ${durationMs}ms`);
+      console.log(
+        `${target.assetClass.padEnd(13)} ${target.source.padEnd(16)} ${target.symbol.padEnd(28)} 200 ${durationMs}ms`,
+      );
 
       if (!probeOnly) {
         const body = JSON.stringify({
@@ -82,7 +84,7 @@ async function main(): Promise<void> {
       const errorCode = toProviderError(err, target.source).code;
       failedCount += 1;
       console.log(
-        `${target.source.padEnd(16)} ${target.symbol.padEnd(16)} FAILED ${errorCode} ${durationMs}ms`,
+        `${target.assetClass.padEnd(13)} ${target.source.padEnd(16)} ${target.symbol.padEnd(28)} FAILED ${errorCode} ${durationMs}ms`,
       );
 
       if (!probeOnly) {

@@ -150,15 +150,19 @@ describe("Beta preflight fixes", () => {
 
   it("P1-3: /health degrades only when configured sources are all down", async () => {
     const service = createHardeningService({ db: env.DB, now: () => NOW });
+    const totalSourcesRow = await env.DB.prepare("SELECT COUNT(*) AS n FROM source_status").first<{
+      n: number;
+    }>();
+    const totalSources = Number(totalSourcesRow?.n);
     const initial = await service.getHealthReport();
     expect(initial.status).toBe("ok");
-    expect(initial.dataChain.unconfiguredSources).toBe(5);
+    expect(initial.dataChain.unconfiguredSources).toBe(totalSources);
     expect(initial.dataChain.downSources).toBe(0);
 
     await env.DB.prepare("UPDATE source_status SET status = 'down'").run();
     const degraded = await service.getHealthReport();
     expect(degraded.status).toBe("degraded");
-    expect(degraded.dataChain.downSources).toBe(5);
+    expect(degraded.dataChain.downSources).toBe(totalSources);
     expect(degraded.dataChain.unconfiguredSources).toBe(0);
   });
 

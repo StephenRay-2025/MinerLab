@@ -1,8 +1,14 @@
-import type { SourceId, Ticker } from "@memelab/contracts";
+import {
+  SOURCE_ASSET_CLASS,
+  type AssetClass,
+  type SourceId,
+  type Ticker,
+} from "@memelab/contracts";
 
 export interface ProviderCallRecord {
   id: string;
   source: string;
+  assetClass?: AssetClass;
   method: string;
   symbol: string | null;
   cost: number;
@@ -21,13 +27,14 @@ export async function insertTicker(
   await db
     .prepare(
       `INSERT INTO market_ticker
-       (id, symbol, source, timestamp, open, high, low, close, last, volume, quote_volume, bid, ask, quality, raw, observed_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (id, symbol, source, asset_class, timestamp, open, high, low, close, last, volume, quote_volume, bid, ask, quality, raw, observed_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       crypto.randomUUID(),
       ticker.symbol,
       ticker.source,
+      ticker.assetClass ?? SOURCE_ASSET_CLASS[ticker.source],
       ticker.timestamp,
       ticker.open,
       ticker.high,
@@ -52,12 +59,13 @@ export async function insertProviderCall(
   await db
     .prepare(
       `INSERT INTO provider_call_log
-       (id, source, method, symbol, cost, status, error_code, duration_ms, observed_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       (id, source, asset_class, method, symbol, cost, status, error_code, duration_ms, observed_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       record.id,
       record.source,
+      record.assetClass ?? SOURCE_ASSET_CLASS[record.source as SourceId] ?? "crypto_spot",
       record.method,
       record.symbol,
       record.cost,
@@ -123,7 +131,7 @@ export async function getLatestTicker(
 ): Promise<Ticker | null> {
   const row = await db
     .prepare(
-      `SELECT symbol, source, timestamp, open, high, low, close, last, volume, quote_volume,
+      `SELECT symbol, source, asset_class, timestamp, open, high, low, close, last, volume, quote_volume,
               bid, ask, quality, raw
        FROM market_ticker WHERE symbol = ? AND source = ? ORDER BY observed_at DESC LIMIT 1`,
     )
@@ -145,5 +153,6 @@ export async function getLatestTicker(
     ask: row.ask == null ? null : Number(row.ask),
     quality: row.quality as Ticker["quality"],
     raw: row.raw == null ? null : String(row.raw),
+    assetClass: (row.asset_class as AssetClass | null) ?? undefined,
   };
 }
