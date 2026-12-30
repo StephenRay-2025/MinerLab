@@ -100,6 +100,7 @@ export const CRYPTO_PAIR_TARGETS: readonly MultiAssetCollectionTarget[] = [
   { source: "safetrade", symbol: "PRL/USDT", assetClass: "crypto_spot" },
   { source: "safetrade", symbol: "PRL/BTC", assetClass: "crypto_spot" },
   { source: "safetrade", symbol: "QUANTUS/USDT", assetClass: "crypto_spot" },
+  { source: "safetrade", symbol: "QTC/USDT", assetClass: "crypto_spot" },
 ];
 
 export const MULTI_ASSET_EGRESS_TARGETS: readonly MultiAssetCollectionTarget[] = [

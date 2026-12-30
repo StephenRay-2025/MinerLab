@@ -347,6 +347,7 @@ describe("G1 multi-asset provider parsers (real upstream shapes)", () => {
     expect(marketIdForSymbol("PRL/USDT")).toBe("pearlusdt");
     expect(marketIdForSymbol("PRL/BTC")).toBe("pearlbtc");
     expect(marketIdForSymbol("QUANTUS/USDT")).toBe("quantususdt");
+    expect(marketIdForSymbol("QTC/USDT")).toBe("qtcusdt");
 
     const pearl = parseSafetrade(
       {
@@ -401,6 +402,33 @@ describe("G1 multi-asset provider parsers (real upstream shapes)", () => {
       last: 15.808,
       volume: 2069.243,
       quoteVolume: 34270.61728,
+    });
+
+    const qtc = parseSafetrade(
+      {
+        id: "qtcusdt",
+        name: "QTC/USDT",
+        base_unit: "qtc",
+        quote_unit: "usdt",
+        avg_price: "0.3242",
+        high: "0.3695",
+        last: "0.3167",
+        low: "0.3",
+        open: "0.3003",
+        price_change_percent: "+5.46%",
+        volume: "6820.69773572",
+        amount: "21069.5891",
+      },
+      NOW,
+    );
+    expect(qtc).toMatchObject({
+      symbol: "QTC/USDT",
+      source: "safetrade",
+      assetClass: "crypto_spot",
+      last: 0.3167,
+      volume: 21069.5891,
+      quoteVolume: 6820.69773572,
+      quality: "fresh",
     });
   });
 });

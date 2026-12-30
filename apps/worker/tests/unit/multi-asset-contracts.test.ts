@@ -85,7 +85,7 @@ describe("G1 multi-asset contracts (ADR-0011)", () => {
       new Set(assetClassSchema.options),
     );
     // 旧策略 A/C 目标函数语义保持不变。
-    expect(allEgressCollectionTargets().length).toBe(25);
+    expect(allEgressCollectionTargets().length).toBe(26);
     const copy = cryptoPairTargets();
     copy[0].symbol = "MUTATED";
     expect(CRYPTO_PAIR_TARGETS[0].symbol).toBe("PRL/USDT");
