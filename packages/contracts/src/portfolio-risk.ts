@@ -50,6 +50,7 @@ export const portfolioRiskReasonSchema = z.enum([
   "MAX_CORRELATED_GROUP",
   "MAX_POSITIONS",
   "DAILY_STOP_LOSS",
+  "DATA_CHAIN_UNAVAILABLE",
 ]);
 export type PortfolioRiskReason = z.infer<typeof portfolioRiskReasonSchema>;
 
@@ -65,6 +66,8 @@ export const portfolioRiskMetricsSchema = z.object({
   positionCountAfter: z.number().int().min(0),
   dailyNotionalAfter: z.number(),
   dailyRealizedPnl: z.number(),
+  /** 数据链健康闸（ADR-0014）：false 表示当前无任何 healthy 行情源。 */
+  dataChainHealthy: z.boolean(),
 });
 export type PortfolioRiskMetrics = z.infer<typeof portfolioRiskMetricsSchema>;
 

@@ -102,6 +102,62 @@ export async function markBlockedSources(
 }
 
 /** 依据最近 N 次调用的健康度升级 source_status，不伪装为已连接。 */
+/** 统计指定窗口内的上游调用结果（成功/失败），用于出口联动可观测。 */
+export async function countProviderCallsSince(
+  db: D1Database,
+  sinceMs: number,
+): Promise<{ success: number; failed: number }> {
+  const row = await db
+    .prepare(
+      `SELECT
+         SUM(CASE WHEN status = 'success' THEN 1 ELSE 0 END) AS success,
+         SUM(CASE WHEN status = 'failed' THEN 1 ELSE 0 END) AS failed
+       FROM provider_call_log WHERE observed_at >= ?`,
+    )
+    .bind(sinceMs)
+    .first<Record<string, unknown>>();
+  return { success: Number(row?.success ?? 0), failed: Number(row?.failed ?? 0) };
+}
+
+/**
+ * 数据链健康摘要：供组合风控的数据链质量闸与出口联动端点使用。
+ * configured 表示已纳入监控的源（healthy/degraded/down），未配置源不计入数据链判定。
+ */
+export interface SourceHealthSummary {
+  healthy: number;
+  degraded: number;
+  down: number;
+  notConfigured: number;
+  configured: number;
+  lastSuccessAt: number | null;
+}
+
+export async function getSourceHealthSummary(db: D1Database): Promise<SourceHealthSummary> {
+  const row = await db
+    .prepare(
+      `SELECT
+         SUM(CASE WHEN status = 'healthy' THEN 1 ELSE 0 END) AS healthy,
+         SUM(CASE WHEN status = 'degraded' THEN 1 ELSE 0 END) AS degraded,
+         SUM(CASE WHEN status = 'down' THEN 1 ELSE 0 END) AS down,
+         SUM(CASE WHEN status = 'not_configured' THEN 1 ELSE 0 END) AS not_configured,
+         MAX(last_success_at) AS last_success_at
+       FROM source_status`,
+    )
+    .first<Record<string, unknown>>();
+  const healthy = Number(row?.healthy ?? 0);
+  const degraded = Number(row?.degraded ?? 0);
+  const down = Number(row?.down ?? 0);
+  const notConfigured = Number(row?.not_configured ?? 0);
+  return {
+    healthy,
+    degraded,
+    down,
+    notConfigured,
+    configured: healthy + degraded + down,
+    lastSuccessAt: row?.last_success_at == null ? null : Number(row.last_success_at),
+  };
+}
+
 export async function updateSourceHealth(
   db: D1Database,
   source: SourceId,

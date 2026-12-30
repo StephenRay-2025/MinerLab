@@ -135,6 +135,29 @@ describe("G3 portfolio risk & kill switch (real D1)", () => {
     expect(blocked.order).toBeNull();
   });
 
+  it("closes new BUY when every monitored source is down and reopens after recovery", async () => {
+    await env.DB.batch([
+      env.DB.prepare("UPDATE source_status SET status = 'down'"),
+      env.DB.prepare("DELETE FROM source_status WHERE source_id = 'safetrade'"),
+    ]);
+    await env.DB.prepare(
+      "INSERT INTO source_status (source_id, display_name, status, asset_class, updated_at) VALUES ('safetrade', 'SafeTrade', 'down', 'crypto_spot', ?)",
+    )
+      .bind(NOW)
+      .run();
+
+    const blocked = await submitSimOrder(order("g3-chain-down", 1), { db: env.DB, now: () => NOW });
+    expect(blocked.reason).toBe("DATA_CHAIN_UNAVAILABLE");
+    expect(blocked.order).toBeNull();
+
+    await env.DB.prepare(
+      "UPDATE source_status SET status = 'healthy' WHERE source_id = 'safetrade'",
+    ).run();
+    const allowed = await submitSimOrder(order("g3-chain-up", 1), { db: env.DB, now: () => NOW });
+    expect(allowed.order?.status).toBe("FILLED");
+    expect(allowed.reason).toBeUndefined();
+  });
+
   it("exposes Access-protected management endpoints for status and kill switch command", async () => {
     const statusRes = await SELF.fetch("http://local.test/api/v1/portfolio/risk");
     expect(statusRes.status).toBe(200);

@@ -28,6 +28,8 @@ export interface PortfolioRiskInput {
   dailyNotional: number;
   /** 当日已实现盈亏（负数为亏损）。 */
   dailyRealizedPnl: number;
+  /** 数据链健康闸：false 表示当前没有任何 healthy 行情源（G3×G4 闭环）。 */
+  dataChainHealthy: boolean;
   killSwitchActive: boolean;
   limits?: PortfolioRiskLimits;
 }
@@ -59,6 +61,7 @@ export function evaluatePortfolioRisk(input: PortfolioRiskInput): PortfolioRiskD
     positionCountAfter: input.positionCount,
     dailyNotionalAfter: input.dailyNotional,
     dailyRealizedPnl: input.dailyRealizedPnl,
+    dataChainHealthy: input.dataChainHealthy,
   };
 
   if (input.killSwitchActive) {
@@ -93,6 +96,7 @@ export function evaluatePortfolioRisk(input: PortfolioRiskInput): PortfolioRiskD
     positionCountAfter,
     dailyNotionalAfter,
     dailyRealizedPnl: input.dailyRealizedPnl,
+    dataChainHealthy: input.dataChainHealthy,
   };
 
   if (limits.maxOrderNotionalPct > 0 && orderNotional > limits.maxOrderNotionalPct * equity + EPS) {
@@ -129,6 +133,11 @@ export function evaluatePortfolioRisk(input: PortfolioRiskInput): PortfolioRiskD
     input.dailyRealizedPnl <= -limits.maxDailyLossPct * equity + EPS
   ) {
     reasons.push("DAILY_STOP_LOSS");
+  }
+  // 数据链质量闸（G3×G4 闭环）：无任何 healthy 行情源时禁止新增买入，
+  // 保留 SELL 减仓通道；数据链恢复后自动放行。
+  if (input.side === "BUY" && !input.dataChainHealthy) {
+    reasons.push("DATA_CHAIN_UNAVAILABLE");
   }
   if (limits.takeProfitPct > 0 && input.dailyRealizedPnl >= limits.takeProfitPct * equity - EPS) {
     alerts.push("PORTFOLIO_TAKE_PROFIT");

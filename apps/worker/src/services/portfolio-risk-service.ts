@@ -23,6 +23,7 @@ import {
   upsertRiskConfigStmt,
 } from "../repositories/portfolio-risk";
 import { auditStmt, getLedger, getPosition } from "../repositories/trading";
+import { getSourceHealthSummary } from "../repositories/market-data";
 
 export interface PortfolioRiskServiceOptions {
   db: D1Database;
@@ -100,11 +101,12 @@ export function createPortfolioRiskService(options: PortfolioRiskServiceOptions)
   /** 交易前组合风控读取与纯函数判定；账户不存在时仍拒绝，不放行。 */
   async function preTradeCheck(input: PreTradeCheckInput): Promise<PortfolioRiskDecision> {
     const ts = nowMs();
-    const [config, kill, accounts, groups] = await Promise.all([
+    const [config, kill, accounts, groups, chain] = await Promise.all([
       resolvedConfig(),
       killSwitch(),
       listAccountsWithPositions(db),
       resolvedCorrelationGroups(),
+      getSourceHealthSummary(db),
     ]);
     const target = accounts.find((a) => a.accountId === input.accountId);
     const exposure = target?.positions.reduce((s, p) => s + p.value, 0) ?? 0;
@@ -133,6 +135,8 @@ export function createPortfolioRiskService(options: PortfolioRiskServiceOptions)
       positionCount,
       dailyNotional: daily.notional,
       dailyRealizedPnl: daily.realizedPnl,
+      // 未配置任何监控源时不视为数据链断裂；已配置源全部不可用时闸门关闭。
+      dataChainHealthy: chain.configured === 0 ? true : chain.healthy > 0,
       killSwitchActive: kill.active,
       limits: config.limits,
     });

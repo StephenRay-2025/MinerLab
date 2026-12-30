@@ -29,6 +29,7 @@ const BASE: PortfolioRiskInput = {
   positionCount: 0,
   dailyNotional: 0,
   dailyRealizedPnl: 0,
+  dataChainHealthy: true,
   killSwitchActive: false,
   limits: LIMITS,
 };
@@ -102,6 +103,21 @@ describe("G3 portfolio risk pure engine (ADR-0013)", () => {
     expect(d.allowed).toBe(true);
     expect(d.metrics.groupExposureAfter).toBeNull();
     expect(d.reasons).not.toContain("MAX_CORRELATED_GROUP");
+  });
+
+  it("closes new BUY when the data chain has no healthy source but keeps SELL open", () => {
+    const broken = evaluatePortfolioRisk({ ...BASE, dataChainHealthy: false });
+    expect(broken.allowed).toBe(false);
+    expect(broken.reasons).toContain("DATA_CHAIN_UNAVAILABLE");
+    const sell = evaluatePortfolioRisk({
+      ...BASE,
+      side: "SELL",
+      dataChainHealthy: false,
+      tokenExposure: 1_000,
+      currentExposure: 1_000,
+      positionCount: 1,
+    });
+    expect(sell.allowed).toBe(true);
   });
 
   it("derives UTC day keys", () => {

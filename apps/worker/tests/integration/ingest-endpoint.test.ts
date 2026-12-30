@@ -194,4 +194,107 @@ describe("signed ingest endpoint (ADR-0010)", () => {
     expect(kinds).toContain("RECOVERY");
     expect(kinds).toContain("RESUME");
   });
+
+  it("egress failure ingest counts per-source circuit failure without pausing every task", async () => {
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM circuit_breaker_state"),
+      env.DB.prepare("DELETE FROM incident_log"),
+    ]);
+    const now = Date.now();
+    const body = JSON.stringify({
+      kind: "failure",
+      source: "binance",
+      symbol: "BTC/USDT",
+      observedAt: now,
+      cost: 1,
+      durationMs: 90,
+      ticker: null,
+      errorCode: "EXCHANGE_NOT_AVAILABLE",
+    });
+    expect((await signedIngest(body)).status).toBe(200);
+
+    const circuit = await env.DB.prepare(
+      "SELECT state, failure_count, last_error_code FROM circuit_breaker_state WHERE breaker_key = 'provider:binance'",
+    ).first<Record<string, unknown>>();
+    expect(Number(circuit?.failure_count)).toBe(1);
+    expect(circuit?.last_error_code).toBe("EXCHANGE_NOT_AVAILABLE");
+
+    // 单源失败不升级为全局安全暂停：整体停机由全局熔断、Kill Switch 与数据链质量闸负责。
+    const hardening = createHardeningService({ db: env.DB, now: () => now });
+    expect((await hardening.getSafetyPause()).active).toBe(false);
+
+    const incidents = await env.DB.prepare(
+      "SELECT kind FROM incident_log ORDER BY created_at DESC",
+    ).all<Record<string, unknown>>();
+    expect((incidents.results ?? []).map((r) => String(r.kind))).toContain("FAILURE");
+  });
+
+  it("stale egress ticker does not close an open circuit", async () => {
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM circuit_breaker_state"),
+      env.DB.prepare("DELETE FROM incident_log"),
+    ]);
+    const now = Date.now();
+    const hardening = createHardeningService({
+      db: env.DB,
+      now: () => now,
+      circuitOptions: { ...DEFAULT_CIRCUIT_OPTIONS, failureThreshold: 1 },
+    });
+    await hardening.recordCircuitFailure("provider:binance", "EXCHANGE_NOT_AVAILABLE");
+    expect(
+      (
+        await env.DB.prepare(
+          "SELECT state FROM circuit_breaker_state WHERE breaker_key = 'provider:binance'",
+        ).first<Record<string, unknown>>()
+      )?.state,
+    ).toBe("OPEN");
+
+    const staleBody = JSON.stringify({
+      kind: "ticker",
+      source: "binance",
+      symbol: "BTC/USDT",
+      observedAt: now - 30 * 60_000,
+      cost: 1,
+      durationMs: 120,
+      ticker: { ...ticker, timestamp: now - 30 * 60_000 },
+      errorCode: null,
+    });
+    expect((await signedIngest(staleBody)).status).toBe(200);
+
+    const circuit = await env.DB.prepare(
+      "SELECT state FROM circuit_breaker_state WHERE breaker_key = 'provider:binance'",
+    ).first<Record<string, unknown>>();
+    expect(circuit?.state).toBe("OPEN");
+  });
+
+  it("exposes egress link linkage status with real counters", async () => {
+    const now = Date.now();
+    const body = JSON.stringify({
+      kind: "ticker",
+      source: "bitget",
+      symbol: "BTC/USDT",
+      observedAt: now,
+      cost: 1,
+      durationMs: 120,
+      ticker: { ...ticker, source: "bitget", timestamp: now },
+      errorCode: null,
+    });
+    expect((await signedIngest(body)).status).toBe(200);
+
+    const res = await SELF.fetch("http://local.test/api/v1/egress/link");
+    expect(res.status).toBe(200);
+    const payload = (await res.json()) as {
+      ok: boolean;
+      data: {
+        enabled: boolean;
+        calls: { success24h: number; failed24h: number };
+        dataChain: { healthy: number; down: number };
+        sources: Array<{ sourceId: string; status: string }>;
+      };
+    };
+    expect(payload.ok).toBe(true);
+    expect(payload.data.enabled).toBe(true);
+    expect(payload.data.calls.success24h).toBeGreaterThanOrEqual(1);
+    expect(payload.data.sources.find((s) => s.sourceId === "bitget")?.status).toBe("healthy");
+  });
 });

@@ -1,6 +1,7 @@
 import type {
   BackupSnapshot,
   CircuitBreakerState,
+  EgressLinkStatus,
   HardeningStatus,
   HealthReport,
   IncidentRecord,
@@ -41,6 +42,9 @@ import {
   type ResumeCursorType,
 } from "../hardening/resume";
 import { decideTaskExecution, type TaskCategory } from "../hardening/safety-pause";
+import { EGRESS_COLLECTION_ENABLED } from "../providers/availability";
+import { countProviderCallsSince, getSourceHealthSummary } from "../repositories/market-data";
+import { listSources } from "../repositories/job-runs";
 import * as store from "../repositories/hardening";
 import { getKillSwitch } from "../repositories/portfolio-risk";
 
@@ -174,6 +178,36 @@ export class HardeningService {
   }
 
   /**
+   * G4 出口回推失败联动（ADR-0014）：按源熔断失败计数 +1 并写事件。
+   * 单源故障不触发全局安全暂停——整体停机由全局熔断、Kill Switch 与
+   * 组合层数据链质量闸（DATA_CHAIN_UNAVAILABLE）负责，避免一个源失败拖垮全部任务。
+   */
+  async recordEgressFailure(key: string, errorCode: string): Promise<CircuitBreakerState> {
+    const now = this.now();
+    const current = await store.getCircuitState(this.db, key, now);
+    const next = recordCircuitFailure(current, errorCode, now, this.circuitOptions);
+    await store.saveCircuitState(this.db, next);
+    if (next.state === "OPEN" && current.state !== "OPEN") {
+      await recordIncident(this.db, {
+        kind: "CIRCUIT_OPEN",
+        severity: "error",
+        source: key,
+        message: `egress circuit opened: ${key}`,
+        now,
+      });
+    } else {
+      await recordIncident(this.db, {
+        kind: "FAILURE",
+        severity: "warn",
+        source: key,
+        message: `egress ingest failure: ${errorCode}`,
+        now,
+      });
+    }
+    return next;
+  }
+
+  /**
    * 策略 C（ADR-0010）：可信 Actions 出口回推成功后，关闭对应熔断并解除由该熔断触发的安全暂停。
    * 不依赖边缘冷却窗口，避免「边缘封锁 → 全局暂停 → 出口回推无法恢复」的数据链死锁。
    */
@@ -236,6 +270,44 @@ export class HardeningService {
     const pause = await store.getSafetyPause(this.db, now);
     const decision = decideTaskExecution(pause, category, now);
     if (decision.skip) throw new SafetyPauseError(decision.reason ?? "SAFETY_PAUSE");
+  }
+
+  /** G4 出口回推与熔断联动状态（只读摘要，ADR-0014）。 */
+  async getEgressLinkStatus(): Promise<EgressLinkStatus> {
+    const now = this.now();
+    const [sources, circuits, chain, calls] = await Promise.all([
+      listSources(this.db),
+      store.listCircuitStates(this.db),
+      getSourceHealthSummary(this.db),
+      countProviderCallsSince(this.db, now - 24 * 60 * 60_000),
+    ]);
+    const circuitByKey = new Map(circuits.map((c) => [c.key, c]));
+    return {
+      checkedAt: now,
+      enabled: EGRESS_COLLECTION_ENABLED,
+      lastIngestAt: chain.lastSuccessAt,
+      calls: { success24h: calls.success, failed24h: calls.failed },
+      dataChain: {
+        healthy: chain.healthy,
+        degraded: chain.degraded,
+        down: chain.down,
+        notConfigured: chain.notConfigured,
+        configured: chain.configured,
+        lastSuccessAt: chain.lastSuccessAt,
+      },
+      sources: sources.map((s) => {
+        const circuit = circuitByKey.get(`provider:${s.source_id}`);
+        return {
+          sourceId: s.source_id,
+          status: s.status,
+          lastCheckedAt: s.last_checked_at,
+          lastSuccessAt: s.last_success_at,
+          lastErrorCode: s.last_error_code,
+          circuitState: circuit?.state ?? "CLOSED",
+          circuitFailureCount: circuit?.failureCount ?? 0,
+        };
+      }),
+    };
   }
 
   getIncidents(limit = 50): Promise<IncidentRecord[]> {

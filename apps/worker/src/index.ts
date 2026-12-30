@@ -13,6 +13,7 @@ import {
   TokensEndpoint,
   TradesEndpoint,
 } from "./endpoints/dashboard";
+import { EgressLinkStatusEndpoint } from "./endpoints/egress-link";
 import { HealthEndpoint } from "./endpoints/health";
 import {
   CorrelationGroupsEndpoint,
@@ -112,6 +113,7 @@ openapi.get("/api/v1/backtests/:runId", BacktestReportEndpoint);
 // Hardening 只读端点（v0.9.0）：熔断/限流/安全暂停摘要与事件列表。
 openapi.get("/api/v1/hardening/status", HardeningStatusEndpoint);
 openapi.get("/api/v1/incidents", IncidentsEndpoint);
+openapi.get("/api/v1/egress/link", EgressLinkStatusEndpoint);
 
 // G3 组合风控与 Kill Switch 端点（v1/* 统一由 Access 保护）。
 openapi.get("/api/v1/portfolio/risk", PortfolioRiskStatusEndpoint);

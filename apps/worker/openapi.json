@@ -2393,6 +2393,180 @@
         }
       }
     },
+    "/api/v1/egress/link": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Egress ingest linkage status: source health, per-source circuits and call counters",
+        "operationId": "getEgressLinkStatus",
+        "responses": {
+          "200": {
+            "description": "Egress link status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "checkedAt": {
+                          "type": "integer"
+                        },
+                        "enabled": {
+                          "type": "boolean"
+                        },
+                        "lastIngestAt": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "calls": {
+                          "type": "object",
+                          "properties": {
+                            "success24h": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "failed24h": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
+                          "required": [
+                            "success24h",
+                            "failed24h"
+                          ]
+                        },
+                        "dataChain": {
+                          "type": "object",
+                          "properties": {
+                            "healthy": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "degraded": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "down": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "notConfigured": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "configured": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "lastSuccessAt": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "healthy",
+                            "degraded",
+                            "down",
+                            "notConfigured",
+                            "configured",
+                            "lastSuccessAt"
+                          ]
+                        },
+                        "sources": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "sourceId": {
+                                "type": "string"
+                              },
+                              "status": {
+                                "type": "string"
+                              },
+                              "lastCheckedAt": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "lastSuccessAt": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ]
+                              },
+                              "lastErrorCode": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "circuitState": {
+                                "type": "string"
+                              },
+                              "circuitFailureCount": {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            },
+                            "required": [
+                              "sourceId",
+                              "status",
+                              "lastCheckedAt",
+                              "lastSuccessAt",
+                              "lastErrorCode",
+                              "circuitState",
+                              "circuitFailureCount"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "checkedAt",
+                        "enabled",
+                        "lastIngestAt",
+                        "calls",
+                        "dataChain",
+                        "sources"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "requestId"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/portfolio/risk": {
       "get": {
         "tags": [

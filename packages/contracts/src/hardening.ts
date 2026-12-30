@@ -175,6 +175,38 @@ export const backupSnapshotSchema = z.object({
 });
 export type BackupSnapshot = z.infer<typeof backupSnapshotSchema>;
 
+/** G4 出口回推与熔断联动状态（ADR-0014）：只暴露计数与稳定错误码。 */
+export const egressLinkStatusSchema = z.object({
+  checkedAt: z.number().int(),
+  /** 策略 C 是否启用（关闭时 Worker 不参与出口联动）。 */
+  enabled: z.boolean(),
+  lastIngestAt: z.number().int().nullable(),
+  calls: z.object({
+    success24h: z.number().int().min(0),
+    failed24h: z.number().int().min(0),
+  }),
+  dataChain: z.object({
+    healthy: z.number().int().min(0),
+    degraded: z.number().int().min(0),
+    down: z.number().int().min(0),
+    notConfigured: z.number().int().min(0),
+    configured: z.number().int().min(0),
+    lastSuccessAt: z.number().int().nullable(),
+  }),
+  sources: z.array(
+    z.object({
+      sourceId: z.string(),
+      status: z.string(),
+      lastCheckedAt: z.number().int().nullable(),
+      lastSuccessAt: z.number().int().nullable(),
+      lastErrorCode: z.string().nullable(),
+      circuitState: z.string(),
+      circuitFailureCount: z.number().int().min(0),
+    }),
+  ),
+});
+export type EgressLinkStatus = z.infer<typeof egressLinkStatusSchema>;
+
 /** /api/v1/hardening/status 摘要；所有字段均为安全可公开的非敏感状态。 */
 export const hardeningStatusSchema = z.object({
   status: healthStatusSchema,
