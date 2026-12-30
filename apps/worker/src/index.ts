@@ -14,6 +14,11 @@ import {
   TradesEndpoint,
 } from "./endpoints/dashboard";
 import { HealthEndpoint } from "./endpoints/health";
+import {
+  KillSwitchEndpoint,
+  PortfolioRiskLimitsEndpoint,
+  PortfolioRiskStatusEndpoint,
+} from "./endpoints/portfolio-risk";
 import { handleIngest } from "./trigger/ingest";
 import { getTriggerLeaseState, handleTrigger, requireTriggerSignature } from "./trigger/route";
 import { SourcesEndpoint } from "./endpoints/sources";
@@ -106,6 +111,11 @@ openapi.get("/api/v1/backtests/:runId", BacktestReportEndpoint);
 // Hardening 只读端点（v0.9.0）：熔断/限流/安全暂停摘要与事件列表。
 openapi.get("/api/v1/hardening/status", HardeningStatusEndpoint);
 openapi.get("/api/v1/incidents", IncidentsEndpoint);
+
+// G3 组合风控与 Kill Switch 端点（v1/* 统一由 Access 保护）。
+openapi.get("/api/v1/portfolio/risk", PortfolioRiskStatusEndpoint);
+openapi.post("/api/v1/portfolio/kill-switch", KillSwitchEndpoint);
+openapi.post("/api/v1/portfolio/risk/limits", PortfolioRiskLimitsEndpoint);
 
 /**
  * Cron 统一安全暂停守卫：暂停时静默跳过业务任务，健康/维护任务不受影响。

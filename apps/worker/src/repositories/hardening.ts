@@ -360,7 +360,7 @@ export async function getSafetyPause(db: D1Database, now: number): Promise<Safet
     const row = await db
       .prepare(
         `SELECT kind, message, created_at FROM incident_log
-         WHERE kind IN ('PAUSE', 'RESUME') ORDER BY created_at DESC LIMIT 1`,
+         WHERE kind IN ('PAUSE', 'RESUME') ORDER BY created_at DESC, rowid DESC LIMIT 1`,
       )
       .first<Record<string, unknown>>();
     if (!row)

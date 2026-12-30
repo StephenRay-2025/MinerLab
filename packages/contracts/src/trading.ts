@@ -100,6 +100,9 @@ export const auditActionSchema = z.enum([
   "ORDER_FAIL",
   "LEDGER_POST",
   "RECONCILE",
+  "KILL_SWITCH_ACTIVATE",
+  "KILL_SWITCH_RELEASE",
+  "RISK_LIMITS_UPDATE",
 ]);
 export type AuditAction = z.infer<typeof auditActionSchema>;
 

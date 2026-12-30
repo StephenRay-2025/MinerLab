@@ -19,12 +19,14 @@ import {
   listAudit,
   listPositions,
 } from "../repositories/trading";
+import { dayKeyOf } from "../risk/portfolio-risk";
 import {
   checkRiskLimits,
   matchAmm,
   matchCexOrderBook,
   type MatchResult,
 } from "../trading/matching";
+import { createPortfolioRiskService } from "./portfolio-risk-service";
 
 export interface TradingServiceOptions {
   db: D1Database;
@@ -149,7 +151,13 @@ export async function submitSimOrder(
     return { order: null, match: null, duplicate: false, reason: "INVALID_ORDER" };
   }
 
-  // 基础前提：预算充足性（BudgetChecker 先于风控）。
+  // G3 Kill Switch 最高优先级：停机后任何新单一律拒绝（含预算不足的情况）。
+  const portfolio = createPortfolioRiskService({ db, now });
+  if ((await portfolio.killSwitch()).active) {
+    return { order: null, match: null, duplicate: false, reason: "KILL_SWITCH_ACTIVE" };
+  }
+
+  // 基础前提：预算充足性（BudgetChecker 先于组合风控）。
   // BUY 需有足够可用现金；SELL 需有足够实际持仓（K03），不依赖撮合后仓位变负。
   const notional = input.price * input.amount;
   if (input.side === "BUY" && notional > account.cash) {
@@ -158,6 +166,18 @@ export async function submitSimOrder(
   const position = await getPosition(db, input.accountId, input.tokenId);
   if (input.side === "SELL" && (position?.amount ?? 0) < input.amount) {
     return { order: null, match: null, duplicate: false, reason: "INSUFFICIENT_POSITION" };
+  }
+
+  // G3 组合级风控：单笔/日/总限额、集中度、持仓数与日止损。
+  const portfolioDecision = await portfolio.preTradeCheck({
+    accountId: input.accountId,
+    side: input.side,
+    tokenId: input.tokenId,
+    price: input.price,
+    amount: input.amount,
+  });
+  if (!portfolioDecision.allowed) {
+    return { order: null, match: null, duplicate: false, reason: portfolioDecision.reasons[0] };
   }
 
   // 风控检查（仓位限制用当前账户权益近似）。
@@ -341,6 +361,13 @@ export async function submitSimOrder(
     auditStmt(
       db,
       makeAudit("LEDGER_POST", "account", input.accountId, `Order ${orderId} ledger posted`, nowMs),
+    ),
+    portfolio.upsertDailyStatStmt(
+      input.accountId,
+      dayKeyOf(nowMs),
+      match.avgPrice * match.filledAmount,
+      realizedDelta,
+      nowMs,
     ),
   ];
   await db.batch(statements);

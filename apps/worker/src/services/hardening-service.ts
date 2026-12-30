@@ -42,6 +42,7 @@ import {
 } from "../hardening/resume";
 import { decideTaskExecution, type TaskCategory } from "../hardening/safety-pause";
 import * as store from "../repositories/hardening";
+import { getKillSwitch } from "../repositories/portfolio-risk";
 
 /** 默认限流：每分钟 60 次调用（0 成本配额不用于生产放行）。 */
 export const DEFAULT_RATE_LIMIT_OPTIONS: RateLimitOptions = { windowMs: 60_000, limit: 60 };
@@ -226,8 +227,11 @@ export class HardeningService {
     return store.clearSafetyPause(this.db, this.now());
   }
 
-  /** 任务入口守卫：暂停时抛出，健康探针（HEALTH）永不跳过。 */
+  /** 任务入口守卫：Kill Switch 或安全暂停时抛出，健康探针（HEALTH）永不跳过。 */
   async assertTaskAllowed(category: TaskCategory): Promise<void> {
+    if (category !== "HEALTH" && (await getKillSwitch(this.db)).active) {
+      throw new SafetyPauseError("KILL_SWITCH");
+    }
     const now = this.now();
     const pause = await store.getSafetyPause(this.db, now);
     const decision = decideTaskExecution(pause, category, now);

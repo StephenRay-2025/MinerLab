@@ -6,3 +6,4 @@ export * from "./trading";
 export * from "./backtest";
 export * from "./hardening";
 export * from "./strategy";
+export * from "./portfolio-risk";

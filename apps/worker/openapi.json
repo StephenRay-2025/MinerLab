@@ -2392,6 +2392,654 @@
           }
         }
       }
+    },
+    "/api/v1/portfolio/risk": {
+      "get": {
+        "tags": [
+          "Portfolio Risk"
+        ],
+        "summary": "Portfolio risk status: kill switch, limits version, exposure and reconciliation",
+        "operationId": "getPortfolioRiskStatus",
+        "responses": {
+          "200": {
+            "description": "Portfolio risk status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "ok",
+                            "halted"
+                          ]
+                        },
+                        "checkedAt": {
+                          "type": "integer"
+                        },
+                        "simOnly": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
+                        },
+                        "killSwitch": {
+                          "type": "object",
+                          "properties": {
+                            "active": {
+                              "type": "boolean"
+                            },
+                            "reason": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "activatedBy": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "activatedAt": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "releasedBy": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "releasedAt": {
+                              "type": [
+                                "integer",
+                                "null"
+                              ]
+                            },
+                            "updatedAt": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "active",
+                            "reason",
+                            "activatedBy",
+                            "activatedAt",
+                            "releasedBy",
+                            "releasedAt",
+                            "updatedAt"
+                          ]
+                        },
+                        "config": {
+                          "type": "object",
+                          "properties": {
+                            "version": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "limits": {
+                              "type": "object",
+                              "properties": {
+                                "maxOrderNotionalPct": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                },
+                                "maxDailyNotionalPct": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                },
+                                "maxTotalExposurePct": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                },
+                                "maxSingleTokenPct": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                },
+                                "maxCorrelatedGroupPct": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                },
+                                "maxPositions": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 1000
+                                },
+                                "maxDailyLossPct": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                },
+                                "takeProfitPct": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "maxOrderNotionalPct",
+                                "maxDailyNotionalPct",
+                                "maxTotalExposurePct",
+                                "maxSingleTokenPct",
+                                "maxCorrelatedGroupPct",
+                                "maxPositions",
+                                "maxDailyLossPct",
+                                "takeProfitPct"
+                              ]
+                            },
+                            "evidence": {
+                              "type": "string"
+                            },
+                            "updatedAt": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "version",
+                            "limits",
+                            "evidence",
+                            "updatedAt"
+                          ]
+                        },
+                        "exposure": {
+                          "type": "object",
+                          "properties": {
+                            "accountCount": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "totalExposure": {
+                              "type": "number"
+                            },
+                            "leverageRatio": {
+                              "type": "number"
+                            },
+                            "positions": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "accountId": {
+                                    "type": "string"
+                                  },
+                                  "tokenId": {
+                                    "type": "string"
+                                  },
+                                  "amount": {
+                                    "type": "number"
+                                  },
+                                  "avgPrice": {
+                                    "type": "number"
+                                  },
+                                  "value": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "accountId",
+                                  "tokenId",
+                                  "amount",
+                                  "avgPrice",
+                                  "value"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "accountCount",
+                            "totalExposure",
+                            "leverageRatio",
+                            "positions"
+                          ]
+                        },
+                        "dailyStats": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "accountId": {
+                                "type": "string"
+                              },
+                              "dayKey": {
+                                "type": "string"
+                              },
+                              "notional": {
+                                "type": "number"
+                              },
+                              "realizedPnl": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "accountId",
+                              "dayKey",
+                              "notional",
+                              "realizedPnl"
+                            ]
+                          }
+                        },
+                        "reconciliation": {
+                          "type": "object",
+                          "properties": {
+                            "consistent": {
+                              "type": "boolean"
+                            },
+                            "discrepancies": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "accountId": {
+                                    "type": "string"
+                                  },
+                                  "cash": {
+                                    "type": "number"
+                                  },
+                                  "ledgerSum": {
+                                    "type": "number"
+                                  },
+                                  "discrepancy": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "accountId",
+                                  "cash",
+                                  "ledgerSum",
+                                  "discrepancy"
+                                ]
+                              }
+                            }
+                          },
+                          "required": [
+                            "consistent",
+                            "discrepancies"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "status",
+                        "checkedAt",
+                        "simOnly",
+                        "killSwitch",
+                        "config",
+                        "exposure",
+                        "dailyStats",
+                        "reconciliation"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "requestId"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portfolio/kill-switch": {
+      "post": {
+        "tags": [
+          "Portfolio Risk"
+        ],
+        "summary": "Activate or release the portfolio Kill Switch",
+        "operationId": "applyKillSwitch",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "ACTIVATE",
+                      "RELEASE"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "actor": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "required": [
+                  "action",
+                  "actor"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Kill switch state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "active": {
+                          "type": "boolean"
+                        },
+                        "reason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "activatedBy": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "activatedAt": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "releasedBy": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "releasedAt": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "updatedAt": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "active",
+                        "reason",
+                        "activatedBy",
+                        "activatedAt",
+                        "releasedBy",
+                        "releasedAt",
+                        "updatedAt"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "requestId"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portfolio/risk/limits": {
+      "post": {
+        "tags": [
+          "Portfolio Risk"
+        ],
+        "summary": "Update portfolio risk limits with mandatory evidence and version bump",
+        "operationId": "updatePortfolioRiskLimits",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "limits": {
+                    "type": "object",
+                    "properties": {
+                      "maxOrderNotionalPct": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "maxDailyNotionalPct": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "maxTotalExposurePct": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "maxSingleTokenPct": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "maxCorrelatedGroupPct": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "maxPositions": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000
+                      },
+                      "maxDailyLossPct": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      },
+                      "takeProfitPct": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "required": [
+                      "maxOrderNotionalPct",
+                      "maxDailyNotionalPct",
+                      "maxTotalExposurePct",
+                      "maxSingleTokenPct",
+                      "maxCorrelatedGroupPct",
+                      "maxPositions",
+                      "maxDailyLossPct",
+                      "takeProfitPct"
+                    ]
+                  },
+                  "evidence": {
+                    "type": "string",
+                    "minLength": 4,
+                    "maxLength": 500
+                  },
+                  "actor": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "required": [
+                  "limits",
+                  "evidence",
+                  "actor"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated limits config",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "limits": {
+                          "type": "object",
+                          "properties": {
+                            "maxOrderNotionalPct": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            },
+                            "maxDailyNotionalPct": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            },
+                            "maxTotalExposurePct": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            },
+                            "maxSingleTokenPct": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            },
+                            "maxCorrelatedGroupPct": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            },
+                            "maxPositions": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 1000
+                            },
+                            "maxDailyLossPct": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            },
+                            "takeProfitPct": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            }
+                          },
+                          "required": [
+                            "maxOrderNotionalPct",
+                            "maxDailyNotionalPct",
+                            "maxTotalExposurePct",
+                            "maxSingleTokenPct",
+                            "maxCorrelatedGroupPct",
+                            "maxPositions",
+                            "maxDailyLossPct",
+                            "takeProfitPct"
+                          ]
+                        },
+                        "evidence": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "version",
+                        "limits",
+                        "evidence",
+                        "updatedAt"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "requestId"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "webhooks": {}
