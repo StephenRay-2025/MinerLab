@@ -1,5 +1,6 @@
 import {
   DEFAULT_PORTFOLIO_RISK_LIMITS,
+  type CorrelationGroup,
   type KillSwitchState,
   type PortfolioRiskConfig,
 } from "@memelab/contracts";
@@ -152,6 +153,51 @@ export async function listDailyStats(db: D1Database, dayKey?: string): Promise<D
     notional: num(r.notional),
     realizedPnl: num(r.realized_pnl),
   }));
+}
+
+/** 显式相关性组映射（tokenId -> groupId）；空表表示不启用相关性约束。 */
+export async function listCorrelationGroups(db: D1Database): Promise<Record<string, string>> {
+  const rows = await db
+    .prepare(
+      "SELECT token_id, group_id FROM portfolio_correlation_group ORDER BY group_id, token_id",
+    )
+    .all<Record<string, unknown>>();
+  const map: Record<string, string> = {};
+  for (const r of rows.results ?? []) map[str(r.token_id)] = str(r.group_id);
+  return map;
+}
+
+export async function listCorrelationGroupRecords(db: D1Database): Promise<CorrelationGroup[]> {
+  const rows = await db
+    .prepare("SELECT * FROM portfolio_correlation_group ORDER BY group_id, token_id")
+    .all<Record<string, unknown>>();
+  return (rows.results ?? []).map((r) => ({
+    tokenId: str(r.token_id),
+    groupId: str(r.group_id),
+    evidence: str(r.evidence),
+    updatedAt: num(r.updated_at),
+  }));
+}
+
+/** 全量替换相关性组映射的原子语句集合（DELETE + INSERT）。 */
+export function replaceCorrelationGroupStmts(
+  db: D1Database,
+  groups: ReadonlyArray<{ tokenId: string; groupId: string }>,
+  evidence: string,
+  now: number,
+) {
+  const stmts = [db.prepare("DELETE FROM portfolio_correlation_group")];
+  for (const g of groups) {
+    stmts.push(
+      db
+        .prepare(
+          `INSERT INTO portfolio_correlation_group (token_id, group_id, evidence, updated_at)
+           VALUES (?, ?, ?, ?)`,
+        )
+        .bind(g.tokenId, g.groupId, evidence, now),
+    );
+  }
+  return stmts;
 }
 
 export interface AccountWithPositions {

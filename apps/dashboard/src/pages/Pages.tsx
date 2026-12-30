@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { dashboardApi } from "../lib/api/client";
 import { useApi } from "../hooks/useApi";
@@ -412,6 +413,207 @@ export function SettingsPage() {
           )}
         </AsyncPanel>
       </section>
+    </>
+  );
+}
+
+/** 组合风控（G3 / ADR-0013）：限额版本、Kill Switch、敞口与对账，全部来自真实端点。 */
+export function PortfolioRiskPage() {
+  const risk = useApi(() => dashboardApi.portfolioRisk(), []);
+  const [actor, setActor] = useState("operator");
+  const [reason, setReason] = useState("MANUAL_HALT");
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function toggleKillSwitch(active: boolean) {
+    setBusy(true);
+    setActionError(null);
+    try {
+      await dashboardApi.applyKillSwitch({
+        action: active ? "ACTIVATE" : "RELEASE",
+        actor,
+        ...(active ? { reason } : {}),
+      });
+      risk.reload();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "操作失败，请稍后重试。");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <PageHeader title="组合风控" subtitle="G3 组合限额、Kill Switch 与事务账本对账（SIM_ONLY）" />
+      {actionError && (
+        <div className="state state-error" role="alert">
+          {actionError}
+        </div>
+      )}
+      <AsyncPanel {...risk}>
+        {(d) => (
+          <>
+            <div className="stat-grid">
+              <StatCard label="运行状态" value={d.status === "halted" ? "已冻结" : "正常"} />
+              <StatCard label="限额版本" value={`v${d.config.version}`} />
+              <StatCard label="组合敞口" value={d.exposure.totalExposure.toLocaleString()} />
+              <StatCard label="杠杆率" value={d.exposure.leverageRatio.toFixed(3)} />
+              <StatCard label="对账" value={d.reconciliation.consistent ? "零差异" : "存在差异"} />
+              <StatCard label="Kill Switch" value={d.killSwitch.active ? "已激活" : "未激活"} />
+            </div>
+
+            <section className="panel">
+              <h2>一键停机（Kill Switch）</h2>
+              <p className="subtitle">
+                激活后立即冻结所有模拟新单与业务调度任务；健康探针始终放行。出口采集回推不会误解除人工停机。
+              </p>
+              <div className="form-row">
+                <label>
+                  操作者
+                  <input value={actor} onChange={(e) => setActor(e.target.value)} maxLength={80} />
+                </label>
+                <label>
+                  停机原因
+                  <input
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                    maxLength={120}
+                  />
+                </label>
+                <button
+                  type="button"
+                  disabled={busy || d.killSwitch.active}
+                  onClick={() => toggleKillSwitch(true)}
+                >
+                  激活停机
+                </button>
+                <button
+                  type="button"
+                  disabled={busy || !d.killSwitch.active}
+                  onClick={() => toggleKillSwitch(false)}
+                >
+                  解除停机
+                </button>
+              </div>
+              {d.killSwitch.reason && <p>当前原因：{d.killSwitch.reason}</p>}
+            </section>
+
+            <section className="panel">
+              <h2>组合限额（v{d.config.version}）</h2>
+              <p className="subtitle">变更证据：{d.config.evidence}</p>
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>约束</th>
+                      <th>阈值</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>单笔名义 / 权益</td>
+                      <td>{(d.config.limits.maxOrderNotionalPct * 100).toFixed(1)}%</td>
+                    </tr>
+                    <tr>
+                      <td>当日成交名义 / 权益</td>
+                      <td>{(d.config.limits.maxDailyNotionalPct * 100).toFixed(1)}%</td>
+                    </tr>
+                    <tr>
+                      <td>组合总敞口 / 权益</td>
+                      <td>{(d.config.limits.maxTotalExposurePct * 100).toFixed(1)}%</td>
+                    </tr>
+                    <tr>
+                      <td>单标的集中度</td>
+                      <td>{(d.config.limits.maxSingleTokenPct * 100).toFixed(1)}%</td>
+                    </tr>
+                    <tr>
+                      <td>显式相关性组集中度</td>
+                      <td>{(d.config.limits.maxCorrelatedGroupPct * 100).toFixed(1)}%</td>
+                    </tr>
+                    <tr>
+                      <td>最大持仓标的数</td>
+                      <td>{d.config.limits.maxPositions}</td>
+                    </tr>
+                    <tr>
+                      <td>日止损（禁买）</td>
+                      <td>{(d.config.limits.maxDailyLossPct * 100).toFixed(1)}%</td>
+                    </tr>
+                    <tr>
+                      <td>日止盈（告警）</td>
+                      <td>{(d.config.limits.takeProfitPct * 100).toFixed(1)}%</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section className="panel">
+              <h2>显式相关性组</h2>
+              {d.correlationGroups.length === 0 ? (
+                <p className="subtitle">
+                  未配置相关性组，相关性集中度约束不生效（不臆造资产相关性）。
+                </p>
+              ) : (
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>标的</th>
+                        <th>分组</th>
+                        <th>证据</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {d.correlationGroups.map((g) => (
+                        <tr key={g.tokenId}>
+                          <td>{g.tokenId}</td>
+                          <td>{g.groupId}</td>
+                          <td>{g.evidence}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+
+            <section className="panel">
+              <h2>当日统计与对账</h2>
+              {d.dailyStats.length === 0 ? (
+                <p className="subtitle">尚无模拟成交日统计。</p>
+              ) : (
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>账户</th>
+                        <th>日期</th>
+                        <th>成交名义</th>
+                        <th>已实现盈亏</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {d.dailyStats.map((s) => (
+                        <tr key={`${s.accountId}-${s.dayKey}`}>
+                          <td>{s.accountId}</td>
+                          <td>{s.dayKey}</td>
+                          <td>{s.notional.toLocaleString()}</td>
+                          <td>{s.realizedPnl.toLocaleString()}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              {!d.reconciliation.consistent && (
+                <p className="subtitle">
+                  检测到 {d.reconciliation.discrepancies.length} 个账户对账差异。
+                </p>
+              )}
+            </section>
+          </>
+        )}
+      </AsyncPanel>
     </>
   );
 }

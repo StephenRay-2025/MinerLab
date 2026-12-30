@@ -1,4 +1,6 @@
 import {
+  correlationGroupCommandSchema,
+  correlationGroupSchema,
   killSwitchCommandSchema,
   killSwitchStateSchema,
   portfolioRiskConfigSchema,
@@ -84,5 +86,36 @@ export class PortfolioRiskLimitsEndpoint extends OpenAPIRoute<HandleArgs> {
       now: Date.now,
     }).updateLimits(command.limits, command.evidence, command.actor);
     return ok(c, config);
+  }
+}
+
+/** 显式相关性组配置：全量替换，必须附证据（不自动推断相关性）。 */
+export class CorrelationGroupsEndpoint extends OpenAPIRoute<HandleArgs> {
+  schema = {
+    tags: ["Portfolio Risk"],
+    summary: "Replace explicit correlation groups with mandatory evidence",
+    operationId: "updateCorrelationGroups",
+    request: {
+      body: {
+        required: true,
+        content: { "application/json": { schema: correlationGroupCommandSchema } },
+      },
+    },
+    responses: {
+      "200": {
+        description: "Updated correlation groups",
+        ...okContent(z.array(correlationGroupSchema)),
+      },
+    },
+  };
+
+  async handle(c: HandleArgs[0]) {
+    const { body } = await this.getValidatedData();
+    const command = correlationGroupCommandSchema.parse(body);
+    const groups = await createPortfolioRiskService({
+      db: c.env.DB,
+      now: Date.now,
+    }).updateCorrelationGroups(command.groups, command.evidence, command.actor);
+    return ok(c, groups);
   }
 }

@@ -15,6 +15,7 @@ import {
 } from "./endpoints/dashboard";
 import { HealthEndpoint } from "./endpoints/health";
 import {
+  CorrelationGroupsEndpoint,
   KillSwitchEndpoint,
   PortfolioRiskLimitsEndpoint,
   PortfolioRiskStatusEndpoint,
@@ -116,6 +117,7 @@ openapi.get("/api/v1/incidents", IncidentsEndpoint);
 openapi.get("/api/v1/portfolio/risk", PortfolioRiskStatusEndpoint);
 openapi.post("/api/v1/portfolio/kill-switch", KillSwitchEndpoint);
 openapi.post("/api/v1/portfolio/risk/limits", PortfolioRiskLimitsEndpoint);
+openapi.post("/api/v1/portfolio/correlation-groups", CorrelationGroupsEndpoint);
 
 /**
  * Cron 统一安全暂停守卫：暂停时静默跳过业务任务，健康/维护任务不受影响。

@@ -6,6 +6,7 @@ import {
   MarketsPage,
   OverviewPage,
   PortfolioPage,
+  PortfolioRiskPage,
   SettingsPage,
   SignalsPage,
   SystemPage,
@@ -34,6 +35,7 @@ function AppShell() {
         <Route path="/tokens/:tokenId" element={<TokenDetailPage />} />
         <Route path="/signals" element={<SignalsPage />} />
         <Route path="/portfolio" element={<PortfolioPage />} />
+        <Route path="/portfolio-risk" element={<PortfolioRiskPage />} />
         <Route path="/trades" element={<TradesPage />} />
         <Route path="/system" element={<SystemPage />} />
         <Route path="/settings" element={<SettingsPage />} />

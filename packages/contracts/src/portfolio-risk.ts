@@ -96,6 +96,30 @@ export const portfolioRiskConfigSchema = z.object({
 });
 export type PortfolioRiskConfig = z.infer<typeof portfolioRiskConfigSchema>;
 
+/** 显式相关性组配置：只由配置驱动，不自动推断资产相关性。 */
+export const correlationGroupSchema = z.object({
+  tokenId: z.string(),
+  groupId: z.string(),
+  evidence: z.string(),
+  updatedAt: z.number().int(),
+});
+export type CorrelationGroup = z.infer<typeof correlationGroupSchema>;
+
+/** 相关性组配置命令：全量替换映射，必须附证据与操作者。 */
+export const correlationGroupCommandSchema = z.object({
+  groups: z
+    .array(
+      z.object({
+        tokenId: z.string().trim().min(1).max(120),
+        groupId: z.string().trim().min(1).max(80),
+      }),
+    )
+    .max(500),
+  evidence: z.string().trim().min(4).max(500),
+  actor: z.string().trim().min(1).max(80),
+});
+export type CorrelationGroupCommand = z.infer<typeof correlationGroupCommandSchema>;
+
 export const portfolioRiskStatusSchema = z.object({
   status: z.enum(["ok", "halted"]),
   checkedAt: z.number().int(),
@@ -135,6 +159,7 @@ export const portfolioRiskStatusSchema = z.object({
       }),
     ),
   }),
+  correlationGroups: z.array(correlationGroupSchema),
 });
 export type PortfolioRiskStatus = z.infer<typeof portfolioRiskStatusSchema>;
 

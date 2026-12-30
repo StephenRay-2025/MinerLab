@@ -31,8 +31,14 @@ G0–G2 完成了多资产数据层、3 策略注册表与可重复跨资产回�
 | `maxDailyLossPct`       | 0.05   | 单日亏损 ≥ 权益 5% 禁止新增买入，允许卖出减仓 |
 | `takeProfitPct`         | 0.10   | 单日盈利 ≥ 权益 10% 产生止盈告警              |
 
+## 3.1 补充：显式相关性组与 Dashboard 闭环（2026-12-30 12:30）
+
+- 迁移 `0014_correlation_groups.sql` 新增 `portfolio_correlation_group(token_id, group_id, evidence, updated_at)`；相关性组只由带证据的显式配置驱动，默认空表时 `maxCorrelatedGroupPct` 不生效，不自动推断资产相关性。
+- 新增 `POST /api/v1/portfolio/correlation-groups`（全量替换 + 证据校验 + 审计）与状态 `correlationGroups` 字段；`createPortfolioRiskService` 默认从 D1 读取分组并注入纯函数引擎，交易前即时生效。
+- Dashboard 新增「风控」页面（`/dashboard/portfolio-risk`）与导航入口，经生成式 OpenAPI 客户端接入组合状态、限额版本、显式相关性组、当日统计、对账与 Kill Switch 一键激活/解除；沿用统一加载/错误/离线态，4xx 不重试、5xx 最多 3 次。
+
 ## 4. 验证与回滚
 
-- **确定性测试**：新增 7 项纯函数单测（含 Kill Switch 优先级、6 类限额、止损允许卖出、告警不阻断、无依据不臆造相关性）与 3 项真实 D1 集成测试（版本化限额与故障注入零超限、Kill Switch 冻结/防出口回推误解除/恢复、Access 管理端点 200/400）；全仓 **199 用例全绿**（worker 194 + dashboard 5）。
-- **生产验证**：迁移 `0013` 执行后，`/api/v1/portfolio/risk` 经 Access 返回 302，`/health` 保持存活，`kill_switch_state` 默认 inactive、账本三表零差异。
+- **确定性测试**：新增 7 项纯函数单测（含 Kill Switch 优先级、6 类限额、止损允许卖出、告警不阻断、无依据不臆造相关性）与 4 项真实 D1 集成测试（版本化限额与故障注入零超限、Kill Switch 冻结/防出口回推误解除/恢复、显式相关性组限额、Access 管理端点 200/400）；全仓 **200 用例全绿**（worker 195 + dashboard 5）。
+- **生产验证**：迁移 `0013`/`0014` 执行后，`/api/v1/portfolio/risk`、Kill Switch 与相关性组端点经 Access 返回 302，`/health` 保持存活，`/dashboard/portfolio-risk` 静态资源可用，`kill_switch_state` 默认 inactive、账本三表零差异。
 - **回滚**：停用 3 个新端点并移除 `submitSimOrder` 中的组合检查调用即可回到 v0.6.0 单笔风控；`0013` 三张新表为非破坏性新增，无需删表即可回滚代码。若需紧急一键停机，调用 `POST /api/v1/portfolio/kill-switch`（`ACTIVATE`）即可，无须回滚部署。

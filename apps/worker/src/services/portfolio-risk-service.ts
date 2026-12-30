@@ -14,7 +14,10 @@ import {
   getKillSwitch,
   getRiskConfig,
   listAccountsWithPositions,
+  listCorrelationGroupRecords,
+  listCorrelationGroups,
   listDailyStats,
+  replaceCorrelationGroupStmts,
   upsertDailyStatStmt,
   upsertKillSwitchStmt,
   upsertRiskConfigStmt,
@@ -90,24 +93,29 @@ export function createPortfolioRiskService(options: PortfolioRiskServiceOptions)
     return getKillSwitch(db);
   }
 
+  async function resolvedCorrelationGroups(): Promise<Readonly<Record<string, string>>> {
+    return correlationGroups ?? (await listCorrelationGroups(db));
+  }
+
   /** 交易前组合风控读取与纯函数判定；账户不存在时仍拒绝，不放行。 */
   async function preTradeCheck(input: PreTradeCheckInput): Promise<PortfolioRiskDecision> {
     const ts = nowMs();
-    const [config, kill, accounts] = await Promise.all([
+    const [config, kill, accounts, groups] = await Promise.all([
       resolvedConfig(),
       killSwitch(),
       listAccountsWithPositions(db),
+      resolvedCorrelationGroups(),
     ]);
     const target = accounts.find((a) => a.accountId === input.accountId);
     const exposure = target?.positions.reduce((s, p) => s + p.value, 0) ?? 0;
     const equity = (target?.cash ?? 0) + (target?.lockedCash ?? 0) + exposure;
     const tokenExposure = target?.positions.find((p) => p.tokenId === input.tokenId)?.value ?? 0;
-    const group = correlationGroups?.[input.tokenId] ?? null;
+    const group = groups[input.tokenId] ?? null;
     const groupExposure =
       group == null
         ? 0
         : (target?.positions
-            .filter((p) => correlationGroups?.[p.tokenId] === group)
+            .filter((p) => groups[p.tokenId] === group)
             .reduce((s, p) => s + p.value, 0) ?? 0);
     const positionCount = target?.positions.filter((p) => p.amount > 1e-9).length ?? 0;
     const daily = await getDailyStat(db, input.accountId, dayKeyOf(ts));
@@ -213,14 +221,40 @@ export function createPortfolioRiskService(options: PortfolioRiskServiceOptions)
     return config;
   }
 
+  /** 全量替换显式相关性组映射，必须附证据与操作者。 */
+  async function updateCorrelationGroups(
+    groups: ReadonlyArray<{ tokenId: string; groupId: string }>,
+    evidence: string,
+    actor: string,
+  ): Promise<PortfolioRiskStatus["correlationGroups"]> {
+    if (evidence.trim().length < 4) throw new Error("CORRELATION_EVIDENCE_REQUIRED");
+    const ts = nowMs();
+    const clean = evidence.trim().slice(0, 500);
+    await db.batch([
+      ...replaceCorrelationGroupStmts(db, groups, clean, ts),
+      auditStmt(
+        db,
+        makeAudit(
+          "RISK_LIMITS_UPDATE",
+          "portfolio_correlation_group",
+          "global",
+          `${actor}: ${groups.length} groups, ${clean}`,
+          ts,
+        ),
+      ),
+    ]);
+    return listCorrelationGroupRecords(db);
+  }
+
   /** 状态与对账汇总（只读）。 */
   async function getStatus(): Promise<PortfolioRiskStatus> {
     const ts = nowMs();
-    const [kill, config, accounts, daily] = await Promise.all([
+    const [kill, config, accounts, daily, groups] = await Promise.all([
       killSwitch(),
       resolvedConfig(),
       listAccountsWithPositions(db),
       listDailyStats(db),
+      listCorrelationGroupRecords(db),
     ]);
     const totalExposure = accounts.reduce(
       (sum, a) => sum + a.positions.reduce((s, p) => s + p.value, 0),
@@ -251,6 +285,7 @@ export function createPortfolioRiskService(options: PortfolioRiskServiceOptions)
       },
       dailyStats: daily,
       reconciliation: { consistent: discrepancies.length === 0, discrepancies },
+      correlationGroups: groups,
     };
   }
 
@@ -260,6 +295,7 @@ export function createPortfolioRiskService(options: PortfolioRiskServiceOptions)
     releaseKillSwitch,
     applyKillSwitch,
     updateLimits,
+    updateCorrelationGroups,
     getStatus,
     killSwitch,
     getConfig: resolvedConfig,

@@ -2673,6 +2673,32 @@
                             "consistent",
                             "discrepancies"
                           ]
+                        },
+                        "correlationGroups": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "tokenId": {
+                                "type": "string"
+                              },
+                              "groupId": {
+                                "type": "string"
+                              },
+                              "evidence": {
+                                "type": "string"
+                              },
+                              "updatedAt": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "tokenId",
+                              "groupId",
+                              "evidence",
+                              "updatedAt"
+                            ]
+                          }
                         }
                       },
                       "required": [
@@ -2683,7 +2709,8 @@
                         "config",
                         "exposure",
                         "dailyStats",
-                        "reconciliation"
+                        "reconciliation",
+                        "correlationGroups"
                       ]
                     },
                     "meta": {
@@ -3016,6 +3043,127 @@
                         "evidence",
                         "updatedAt"
                       ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "requestId"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/portfolio/correlation-groups": {
+      "post": {
+        "tags": [
+          "Portfolio Risk"
+        ],
+        "summary": "Replace explicit correlation groups with mandatory evidence",
+        "operationId": "updateCorrelationGroups",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "groups": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "tokenId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "groupId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 80
+                        }
+                      },
+                      "required": [
+                        "tokenId",
+                        "groupId"
+                      ]
+                    },
+                    "maxItems": 500
+                  },
+                  "evidence": {
+                    "type": "string",
+                    "minLength": 4,
+                    "maxLength": 500
+                  },
+                  "actor": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "required": [
+                  "groups",
+                  "evidence",
+                  "actor"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated correlation groups",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "tokenId": {
+                            "type": "string"
+                          },
+                          "groupId": {
+                            "type": "string"
+                          },
+                          "evidence": {
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "tokenId",
+                          "groupId",
+                          "evidence",
+                          "updatedAt"
+                        ]
+                      }
                     },
                     "meta": {
                       "type": "object",

@@ -22,6 +22,7 @@ async function reset(): Promise<void> {
     env.DB.prepare("DELETE FROM sim_account"),
     env.DB.prepare("DELETE FROM risk_daily_stat"),
     env.DB.prepare("DELETE FROM portfolio_risk_config"),
+    env.DB.prepare("DELETE FROM portfolio_correlation_group"),
     env.DB.prepare("DELETE FROM kill_switch_state"),
     env.DB.prepare("DELETE FROM incident_log"),
     env.DB.prepare("DELETE FROM circuit_breaker_state"),
@@ -103,6 +104,37 @@ describe("G3 portfolio risk & kill switch (real D1)", () => {
     expect(await reconcileAccount(env.DB, ACCOUNT)).toMatchObject({ consistent: true });
   });
 
+  it("enforces explicit correlation group limits only when configured with evidence", async () => {
+    const service = createPortfolioRiskService({ db: env.DB, now: () => NOW });
+    await service.updateLimits(
+      { ...DEFAULT_PORTFOLIO_RISK_LIMITS, maxCorrelatedGroupPct: 0.1 },
+      "G3 correlation test: group cap 10% equity",
+      "tester",
+    );
+    // 无显式分组时相关性约束不生效。
+    expect(
+      (await submitSimOrder(order("g3-group-free", 20), { db: env.DB, now: () => NOW })).reason,
+    ).not.toBe("MAX_CORRELATED_GROUP");
+    await submitSimOrder(order("g3-group-seed", 5), { db: env.DB, now: () => NOW });
+
+    const groups = await service.updateCorrelationGroups(
+      [
+        { tokenId: "cex:BTC/USDT", groupId: "L1_MAJORS" },
+        { tokenId: "cex:ETH/USDT", groupId: "L1_MAJORS" },
+      ],
+      "G3 evidence: BTC and ETH share L1 majors factor",
+      "owner",
+    );
+    expect(groups).toHaveLength(2);
+    // 已有同组敞口 1000 (=10%)，再买同组标的触发 MAX_CORRELATED_GROUP。
+    const blocked = await submitSimOrder(
+      { ...order("g3-group-block", 1), tokenId: "cex:ETH/USDT" },
+      { db: env.DB, now: () => NOW },
+    );
+    expect(blocked.reason).toBe("MAX_CORRELATED_GROUP");
+    expect(blocked.order).toBeNull();
+  });
+
   it("exposes Access-protected management endpoints for status and kill switch command", async () => {
     const statusRes = await SELF.fetch("http://local.test/api/v1/portfolio/risk");
     expect(statusRes.status).toBe(200);
@@ -138,5 +170,19 @@ describe("G3 portfolio risk & kill switch (real D1)", () => {
       body: JSON.stringify({ action: "ACTIVATE", actor: "" }),
     });
     expect(badRes.status).toBe(400);
+
+    const groupsRes = await SELF.fetch("http://local.test/api/v1/portfolio/correlation-groups", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        groups: [{ tokenId: "cex:BTC/USDT", groupId: "L1_MAJORS" }],
+        evidence: "Explicit BTC group tag for concentration control",
+        actor: "owner",
+      }),
+    });
+    expect(groupsRes.status).toBe(200);
+    expect(
+      ((await groupsRes.json()) as { data: Array<{ groupId: string }> }).data[0]?.groupId,
+    ).toBe("L1_MAJORS");
   });
 });

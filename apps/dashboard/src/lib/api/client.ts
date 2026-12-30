@@ -1,8 +1,10 @@
 import { createClient, createConfig } from "./generated/client";
 import * as sdk from "./generated";
 import type {
+  ApplyKillSwitchResponses,
   GetHealthResponses,
   GetOverviewResponses,
+  GetPortfolioRiskStatusResponses,
   GetPortfolioResponses,
   GetSystemInfoResponses,
   GetSystemStatusResponses,
@@ -13,6 +15,8 @@ import type {
   ListSourcesResponses,
   ListTokensResponses,
   ListTradesResponses,
+  UpdateCorrelationGroupsResponses,
+  UpdatePortfolioRiskLimitsResponses,
 } from "./generated/types.gen";
 import { ApiError, offlineNotice, shouldRetry, unwrapEnvelope, type ApiEnvelope } from "./envelope";
 
@@ -94,4 +98,35 @@ export const dashboardApi = {
     call<Payload<GetSystemStatusResponses>>(() => sdk.getSystemStatus({ client: apiClient })),
   sources: () => call<Payload<ListSourcesResponses>>(() => sdk.listSources({ client: apiClient })),
   health: () => call<Payload<GetHealthResponses>>(() => sdk.getHealth({ client: apiClient })),
+  portfolioRisk: () =>
+    call<Payload<GetPortfolioRiskStatusResponses>>(() =>
+      sdk.getPortfolioRiskStatus({ client: apiClient }),
+    ),
+  applyKillSwitch: (body: { action: "ACTIVATE" | "RELEASE"; reason?: string; actor: string }) =>
+    call<Payload<ApplyKillSwitchResponses>>(() => sdk.applyKillSwitch({ client: apiClient, body })),
+  updateRiskLimits: (body: {
+    limits: {
+      maxOrderNotionalPct: number;
+      maxDailyNotionalPct: number;
+      maxTotalExposurePct: number;
+      maxSingleTokenPct: number;
+      maxCorrelatedGroupPct: number;
+      maxPositions: number;
+      maxDailyLossPct: number;
+      takeProfitPct: number;
+    };
+    evidence: string;
+    actor: string;
+  }) =>
+    call<Payload<UpdatePortfolioRiskLimitsResponses>>(() =>
+      sdk.updatePortfolioRiskLimits({ client: apiClient, body }),
+    ),
+  updateCorrelationGroups: (body: {
+    groups: Array<{ tokenId: string; groupId: string }>;
+    evidence: string;
+    actor: string;
+  }) =>
+    call<Payload<UpdateCorrelationGroupsResponses>>(() =>
+      sdk.updateCorrelationGroups({ client: apiClient, body }),
+    ),
 };
