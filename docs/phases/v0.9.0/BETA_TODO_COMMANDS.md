@@ -92,6 +92,21 @@ curl -sS "$WORKER_URL/health"
 # 8) 满 7 天后：把 Day 1–7 真实观测值填入 BETA_OBSERVATION.md 观察表，并给出最小窗口阶段结论
 ```
 
+### #75 Day 4–7 最小窗口一键采集（2026-12-31 启动，替代上方手工拼命令）
+
+```bash
+# 日期映射：Day 4=2027-01-01、Day 5=2027-01-02、Day 6=2027-01-03、Day 7=2027-01-04
+# 2027-01-05 09:00 仅做 Day 7 收盘复核与最小窗口结论，不新增 Day 8 行
+# 双通道：Worker 域名走默认代理；Cloudflare / GitHub API 在采集器内用 --noproxy '*' 直连
+cd "$PROJECT"
+CF_TOKEN="$CF_TOKEN" node scripts/beta-daily-collect.mjs --day 4 --date 2027-01-01
+
+# 输出：当日 Markdown 建议行 + T1–T4 显式判定 + 原始证据 JSON
+#       docs/phases/v0.9.0/observations/day-4-2027-01-01.json
+# 复核后追加至 BETA_OBSERVATION.md 与 AlphaEngine/METRICS_LEDGER.md；
+# 采集失败记「未采集」，严禁填 0 或补造；12-30 无观察行须在 Day 7 结论中披露。
+```
+
 ## #76 Day 8–30 连续观察与阶段结论
 
 ```bash
