@@ -53,3 +53,5 @@
 2. **Cloudflare Access 邮箱 OTP 登录态核验**：验证码物理不可由 agent 获取；`/api/v1/portfolio/risk` 等端点的登录后 200 需人工在浏览器确认。
 3. **G5 合规审查与受控实盘授权**：所有者法定权限（辖区合规、数据源服务条款、最小资金限额、书面授权、影子单对比 ≥30 天）；`SIM_ONLY` 代码级守卫与真实交易能力黑名单保持生效。
 4. **数据源收敛**：`binance`（451）、`yahoo_finance`（429）、`geckoterminal`（404）在 Actions 出口仍不可用，按源熔断如实记录；是否收敛目标或另开 ADR 评估付费源待决策。
+
+> 阶段门槛（G0–G4）逐项 DoD 验证与 #85/#75/#76/#86 待办清单见 `docs/operations/PHASE_G0_G4_VERIFICATION.md`（2026-12-31 17:00 实测：G0/G1/G2/G3 通过，G4 工程联动通过但 Gate 未通过，G5 未启动）。
