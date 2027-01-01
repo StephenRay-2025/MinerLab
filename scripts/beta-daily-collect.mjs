@@ -2,9 +2,9 @@
 /**
  * Beta Day N 确定性采集器（#75 最小窗口 Day 4–7 / #76 / #85）
  *
- * 用法：
- *   CF_TOKEN='<token>' node scripts/beta-daily-collect.mjs --day 4 --date 2027-01-01
- *   CF_TOKEN='<token>' node scripts/beta-daily-collect.mjs --day 3 --date 2026-12-31 --no-write
+ * 用法（CF_TOKEN 取环境变量或本地 .env，后者已被 .gitignore 忽略）：
+ *   node scripts/beta-daily-collect.mjs --day 4 --date 2027-01-01
+ *   node scripts/beta-daily-collect.mjs --day 3 --date 2026-12-31 --no-write
  *
  * 通道约束（2026-12-31 实测）：
  *   - 生产 Worker 域名走默认代理 HTTP_PROXY/HTTPS_PROXY（直连 DNS 污染到 157.240.17.35 超时）
@@ -14,15 +14,26 @@
  * 不直接改写 BETA_OBSERVATION.md / METRICS_LEDGER.md，由执行者复核后追加。
  */
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const REPO_ROOT = resolve(import.meta.dirname, "..");
-const WORKER_URL = process.env.WORKER_URL ?? "https://minerlab.tishaheen988.workers.dev";
-const CF_ACC = process.env.CF_ACC ?? "0a01ea744880169edf9649caced08081";
-const DB_UUID = process.env.DB_UUID ?? "bd532733-fc03-4553-a406-fd3736bddb05";
-const REPO = process.env.REPO ?? "StephenRay-2025/MinerLab";
-const CF_TOKEN = process.env.CF_TOKEN ?? "";
+function localEnv(key) {
+  const file = resolve(REPO_ROOT, ".env");
+  if (!existsSync(file)) return null;
+  for (const line of readFileSync(file, "utf8").split(/\r?\n/)) {
+    const m = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/.exec(line);
+    if (m?.[1] === key) return m[2].replace(/^['"]|['"]$/g, "").trim();
+  }
+  return null;
+}
+const WORKER_URL =
+  process.env.WORKER_URL ?? localEnv("WORKER_URL") ?? "https://minerlab.tishaheen988.workers.dev";
+const CF_ACC = process.env.CF_ACC ?? localEnv("CF_ACC") ?? "0a01ea744880169edf9649caced08081";
+const DB_UUID =
+  process.env.DB_UUID ?? localEnv("DB_UUID") ?? "bd532733-fc03-4553-a406-fd3736bddb05";
+const REPO = process.env.REPO ?? localEnv("REPO") ?? "StephenRay-2025/MinerLab";
+const CF_TOKEN = process.env.CF_TOKEN ?? localEnv("CF_TOKEN") ?? "";
 
 function arg(name, fallback = null) {
   const idx = process.argv.indexOf(`--${name}`);

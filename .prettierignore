@@ -8,6 +8,9 @@ pnpm-lock.yaml
 apps/worker/worker-configuration.d.ts
 apps/worker/openapi.json
 
+# 机器生成的每日 Beta 原始证据 JSON，不交由 Prettier 重排
+docs/phases/v0.9.0/observations/
+
 # 冻结基线与计划文档：使用专门的表格排版，不交由 Prettier 重排
 ROADMAP.md
 MemeLab_v0.1.0_Development_Plan.md
