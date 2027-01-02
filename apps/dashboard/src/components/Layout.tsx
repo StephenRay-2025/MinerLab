@@ -8,6 +8,7 @@ const NAV = [
   { to: "/signals", label: "信号" },
   { to: "/portfolio", label: "组合" },
   { to: "/portfolio-risk", label: "风控" },
+  { to: "/paper-trading", label: "模拟盘" },
   { to: "/trades", label: "交易" },
   { to: "/system", label: "系统" },
   { to: "/settings", label: "设置" },

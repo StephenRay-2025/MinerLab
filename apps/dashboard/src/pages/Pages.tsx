@@ -617,3 +617,297 @@ export function PortfolioRiskPage() {
     </>
   );
 }
+
+/** G4 个人模拟盘执行视图：虚拟资金基线、手工下单、执行周期、拒绝原因与成交回放。 */
+export function PaperTradingPage() {
+  const state = useApi(() => dashboardApi.paperTradingStatus(), []);
+  const [tokenId, setTokenId] = useState("gateio:ETH/USDT");
+  const [scope, setScope] = useState<"cex" | "solana">("cex");
+  const [side, setSide] = useState<"BUY" | "SELL">("BUY");
+  const [price, setPrice] = useState("2000");
+  const [amount, setAmount] = useState("0.1");
+  const [strategyVersion, setStrategyVersion] = useState("ring_score@1.0.0");
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionInfo, setActionInfo] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [replay, setReplay] = useState<{
+    orderId: string;
+    entries: Array<{ id: string; action: string; detail: string; createdAt: number }>;
+  } | null>(null);
+
+  async function runGuarded(action: () => Promise<void>) {
+    setBusy(true);
+    setActionError(null);
+    setActionInfo(null);
+    try {
+      await action();
+      state.reload();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "操作失败，请稍后重试。");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function submitManualOrder() {
+    const parsedPrice = Number(price);
+    const parsedAmount = Number(amount);
+    if (!Number.isFinite(parsedPrice) || !Number.isFinite(parsedAmount)) {
+      setActionError("价格与数量必须为有效数字。");
+      return;
+    }
+    void runGuarded(async () => {
+      const result = await dashboardApi.submitPaperOrder({
+        clientOrderId: `dashboard-${crypto.randomUUID().slice(0, 12)}`,
+        tokenId,
+        scope,
+        side,
+        price: parsedPrice,
+        amount: parsedAmount,
+        strategyVersion,
+      });
+      setActionInfo(
+        result.reason
+          ? `订单被拒绝：${result.reason}`
+          : result.duplicate
+            ? "重复订单，未重复记账。"
+            : `订单 ${result.order?.status ?? "已提交"}，成交 ${result.order?.filled ?? 0}。`,
+      );
+    });
+  }
+
+  function showReplay(orderId: string) {
+    void runGuarded(async () => {
+      const entries = await dashboardApi.replayPaperOrder(orderId);
+      setReplay({ orderId, entries });
+    });
+  }
+
+  return (
+    <>
+      <PageHeader
+        title="模拟盘"
+        subtitle="G4 个人小规模纸面执行：虚拟资金、组合风控前置、保守撮合与账本对账（SIM_ONLY）"
+      />
+      {actionError && (
+        <div className="state state-error" role="alert">
+          {actionError}
+        </div>
+      )}
+      {actionInfo && <p className="ok-line">{actionInfo}</p>}
+      <AsyncPanel {...state}>
+        {(d) => (
+          <>
+            <div className="stat-grid">
+              <StatCard label="资金基线版本" value={`v${d.baseline.version}`} />
+              <StatCard label="虚拟资金" value={d.account?.cash.toLocaleString() ?? "未初始化"} />
+              <StatCard label="对账" value={d.reconciliation.consistent ? "零差异" : "存在差异"} />
+              <StatCard label="最近订单" value={String(d.recentOrders.length)} />
+              <StatCard label="执行事件" value={String(d.recentEvents.length)} />
+              <StatCard label="实时策略" value={String(d.liveStrategies.length)} />
+            </div>
+
+            <section className="panel">
+              <h2>执行周期</h2>
+              <p className="subtitle">
+                基线 {d.baseline.initialCash.toLocaleString()} USDT，费用 taker{" "}
+                {(d.baseline.feeTaker * 100).toFixed(3)}%，保守滑点 {d.baseline.slippageBps} bps。
+                证据：{d.baseline.evidence}
+              </p>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  void runGuarded(async () => {
+                    const summary = await dashboardApi.runPaperCycle();
+                    setActionInfo(
+                      `执行周期：评估 ${summary.signalsEvaluated}、提交 ${summary.ordersSubmitted}、成交 ${summary.ordersFilled}、拒绝 ${summary.rejected}。`,
+                    );
+                  })
+                }
+              >
+                执行一轮（三策略信号 → 模拟下单）
+              </button>
+            </section>
+
+            <section className="panel">
+              <h2>手工模拟下单</h2>
+              <div className="form-row">
+                <label>
+                  标的
+                  <input value={tokenId} onChange={(e) => setTokenId(e.target.value)} />
+                </label>
+                <label>
+                  范围
+                  <select
+                    value={scope}
+                    onChange={(e) => setScope(e.target.value as "cex" | "solana")}
+                  >
+                    <option value="cex">cex</option>
+                    <option value="solana">solana</option>
+                  </select>
+                </label>
+                <label>
+                  方向
+                  <select value={side} onChange={(e) => setSide(e.target.value as "BUY" | "SELL")}>
+                    <option value="BUY">BUY</option>
+                    <option value="SELL">SELL</option>
+                  </select>
+                </label>
+                <label>
+                  价格
+                  <input value={price} onChange={(e) => setPrice(e.target.value)} />
+                </label>
+                <label>
+                  数量
+                  <input value={amount} onChange={(e) => setAmount(e.target.value)} />
+                </label>
+                <label>
+                  策略版本
+                  <input
+                    value={strategyVersion}
+                    onChange={(e) => setStrategyVersion(e.target.value)}
+                  />
+                </label>
+              </div>
+              <button type="button" disabled={busy} onClick={submitManualOrder}>
+                提交模拟单
+              </button>
+            </section>
+
+            <section className="panel">
+              <h2>最近模拟订单</h2>
+              {d.recentOrders.length === 0 ? (
+                <p className="subtitle">尚无模拟订单。</p>
+              ) : (
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>订单</th>
+                        <th>标的</th>
+                        <th>方向</th>
+                        <th>状态</th>
+                        <th>成交均价</th>
+                        <th>成交量</th>
+                        <th>费用</th>
+                        <th>策略版本</th>
+                        <th>回放</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {d.recentOrders.map((o) => (
+                        <tr key={o.orderId}>
+                          <td>{o.orderId.slice(0, 8)}</td>
+                          <td>{o.tokenId}</td>
+                          <td>{o.side}</td>
+                          <td>{o.status}</td>
+                          <td>{o.price.toFixed(4)}</td>
+                          <td>{o.filled.toFixed(6)}</td>
+                          <td>{o.fee.toFixed(6)}</td>
+                          <td>{o.strategyVersion}</td>
+                          <td>
+                            <button type="button" onClick={() => showReplay(o.orderId)}>
+                              审计
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              {replay && (
+                <div className="table-wrap">
+                  <h3>订单 {replay.orderId.slice(0, 8)} 审计回放</h3>
+                  {replay.entries.length === 0 ? (
+                    <p className="subtitle">无审计条目。</p>
+                  ) : (
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>动作</th>
+                          <th>详情</th>
+                          <th>时间</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {replay.entries.map((e) => (
+                          <tr key={e.id}>
+                            <td>{e.action}</td>
+                            <td>{e.detail}</td>
+                            <td>{new Date(e.createdAt).toISOString()}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+              )}
+            </section>
+
+            <section className="panel">
+              <h2>执行与拒绝事件</h2>
+              {d.recentEvents.length === 0 ? (
+                <p className="subtitle">尚无执行事件。</p>
+              ) : (
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>客户端订单号</th>
+                        <th>标的</th>
+                        <th>方向</th>
+                        <th>状态</th>
+                        <th>拒绝原因</th>
+                        <th>策略版本</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {d.recentEvents.map((e) => (
+                        <tr key={e.id}>
+                          <td>{e.clientOrderId}</td>
+                          <td>{e.tokenId}</td>
+                          <td>{e.side}</td>
+                          <td>{e.status}</td>
+                          <td>{e.reason ?? "—"}</td>
+                          <td>{e.strategyVersion}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+
+            <section className="panel">
+              <h2>实时策略决策统计</h2>
+              {d.liveStrategies.length === 0 ? (
+                <p className="subtitle">尚无实时策略信号。</p>
+              ) : (
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>策略 / 版本</th>
+                        <th>信号数</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {d.liveStrategies.map((s) => (
+                        <tr key={s.strategyId}>
+                          <td>{s.strategyId}</td>
+                          <td>{s.decisions}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          </>
+        )}
+      </AsyncPanel>
+    </>
+  );
+}

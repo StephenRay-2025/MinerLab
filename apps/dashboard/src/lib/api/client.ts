@@ -4,6 +4,7 @@ import type {
   ApplyKillSwitchResponses,
   GetHealthResponses,
   GetOverviewResponses,
+  GetPaperTradingStatusResponses,
   GetPortfolioRiskStatusResponses,
   GetPortfolioResponses,
   GetSystemInfoResponses,
@@ -15,7 +16,11 @@ import type {
   ListSourcesResponses,
   ListTokensResponses,
   ListTradesResponses,
+  ReplayPaperOrderResponses,
+  RunPaperCycleResponses,
+  SubmitPaperOrderResponses,
   UpdateCorrelationGroupsResponses,
+  UpdatePaperBaselineResponses,
   UpdatePortfolioRiskLimitsResponses,
 } from "./generated/types.gen";
 import { ApiError, offlineNotice, shouldRetry, unwrapEnvelope, type ApiEnvelope } from "./envelope";
@@ -128,5 +133,44 @@ export const dashboardApi = {
   }) =>
     call<Payload<UpdateCorrelationGroupsResponses>>(() =>
       sdk.updateCorrelationGroups({ client: apiClient, body }),
+    ),
+  paperTradingStatus: () =>
+    call<Payload<GetPaperTradingStatusResponses>>(() =>
+      sdk.getPaperTradingStatus({ client: apiClient }),
+    ),
+  submitPaperOrder: (body: {
+    clientOrderId: string;
+    tokenId: string;
+    scope: "cex" | "solana";
+    side: "BUY" | "SELL";
+    price: number;
+    amount: number;
+    strategyVersion: string;
+    signalId?: string | null;
+    orderBook?: Array<[number, number]>;
+    quotePrice?: number;
+    liquidityUsd?: number | null;
+  }) =>
+    call<Payload<SubmitPaperOrderResponses>>(() =>
+      sdk.submitPaperOrder({ client: apiClient, body }),
+    ),
+  runPaperCycle: () =>
+    call<Payload<RunPaperCycleResponses>>(() => sdk.runPaperCycle({ client: apiClient })),
+  updatePaperBaseline: (body: {
+    accountId: string;
+    initialCash: number;
+    feeMaker: number;
+    feeTaker: number;
+    feeFlat: number;
+    slippageBps: number;
+    evidence: string;
+    actor: string;
+  }) =>
+    call<Payload<UpdatePaperBaselineResponses>>(() =>
+      sdk.updatePaperBaseline({ client: apiClient, body }),
+    ),
+  replayPaperOrder: (orderId: string) =>
+    call<Payload<ReplayPaperOrderResponses>>(() =>
+      sdk.replayPaperOrder({ client: apiClient, path: { orderId } }),
     ),
 };

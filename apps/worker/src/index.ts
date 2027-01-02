@@ -16,6 +16,13 @@ import {
 import { EgressLinkStatusEndpoint } from "./endpoints/egress-link";
 import { HealthEndpoint } from "./endpoints/health";
 import {
+  PaperBaselineEndpoint,
+  PaperCycleEndpoint,
+  PaperOrderEndpoint,
+  PaperReplayEndpoint,
+  PaperTradingStatusEndpoint,
+} from "./endpoints/paper-trading";
+import {
   CorrelationGroupsEndpoint,
   KillSwitchEndpoint,
   PortfolioRiskLimitsEndpoint,
@@ -37,6 +44,7 @@ import { runHardeningMaintenance } from "./scheduler/hardening-cron";
 import { runMarketCollection } from "./scheduler/market-cron";
 import { runRiskEvaluation } from "./scheduler/risk-cron";
 import { runSignalShadow } from "./scheduler/signal-cron";
+import { createPaperTradingService } from "./services/paper-trading-service";
 import type { AppEnv } from "./types";
 
 const app = new Hono<AppEnv>();
@@ -121,6 +129,13 @@ openapi.post("/api/v1/portfolio/kill-switch", KillSwitchEndpoint);
 openapi.post("/api/v1/portfolio/risk/limits", PortfolioRiskLimitsEndpoint);
 openapi.post("/api/v1/portfolio/correlation-groups", CorrelationGroupsEndpoint);
 
+// G4 个人模拟盘执行端点（v1/* 统一由 Access 保护，SIM_ONLY 不变）。
+openapi.get("/api/v1/paper-trading/status", PaperTradingStatusEndpoint);
+openapi.post("/api/v1/paper-trading/orders", PaperOrderEndpoint);
+openapi.post("/api/v1/paper-trading/run", PaperCycleEndpoint);
+openapi.post("/api/v1/paper-trading/baseline", PaperBaselineEndpoint);
+openapi.get("/api/v1/paper-trading/replay/:orderId", PaperReplayEndpoint);
+
 /**
  * Cron 统一安全暂停守卫：暂停时静默跳过业务任务，健康/维护任务不受影响。
  * 守卫异常不向 Cron 抛出，避免外部故障演变为 500。
@@ -159,6 +174,13 @@ export default {
     }
     if (controller.cron === "*/20 * * * *") {
       ctx.waitUntil(runGuardedCron(env.DB, "SIGNAL", () => runSignalShadow(env.DB)));
+    }
+    if (controller.cron === "*/15 * * * *") {
+      ctx.waitUntil(
+        runGuardedCron(env.DB, "TRADING", async () => {
+          await createPaperTradingService({ db: env.DB, now: Date.now }).runCycle();
+        }),
+      );
     }
     if (controller.cron === "7 * * * *") {
       ctx.waitUntil(runHardeningMaintenance(env.DB));

@@ -5,6 +5,7 @@ import { dashboardApi } from "./lib/api/client";
 import {
   MarketsPage,
   OverviewPage,
+  PaperTradingPage,
   PortfolioPage,
   PortfolioRiskPage,
   SettingsPage,
@@ -36,6 +37,7 @@ function AppShell() {
         <Route path="/signals" element={<SignalsPage />} />
         <Route path="/portfolio" element={<PortfolioPage />} />
         <Route path="/portfolio-risk" element={<PortfolioRiskPage />} />
+        <Route path="/paper-trading" element={<PaperTradingPage />} />
         <Route path="/trades" element={<TradesPage />} />
         <Route path="/system" element={<SystemPage />} />
         <Route path="/settings" element={<SettingsPage />} />

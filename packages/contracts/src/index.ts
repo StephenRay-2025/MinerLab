@@ -7,3 +7,4 @@ export * from "./backtest";
 export * from "./hardening";
 export * from "./strategy";
 export * from "./portfolio-risk";
+export * from "./paper-trading";

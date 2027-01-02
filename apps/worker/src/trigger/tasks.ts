@@ -6,6 +6,7 @@ import { runMarketCollection } from "../scheduler/market-cron";
 import { runRiskEvaluation } from "../scheduler/risk-cron";
 import { runSignalShadow } from "../scheduler/signal-cron";
 import { createHardeningService, SafetyPauseError } from "../services/hardening-service";
+import { createPaperTradingService } from "../services/paper-trading-service";
 
 /** 外部调度器可触发的任务白名单。 */
 export const TRIGGER_TASKS = [
@@ -13,6 +14,7 @@ export const TRIGGER_TASKS = [
   "discovery",
   "risk",
   "signal",
+  "paper",
   "health",
   "maintenance",
 ] as const;
@@ -24,6 +26,7 @@ const TASK_CATEGORY: Record<TriggerTask, TaskCategory> = {
   discovery: "COLLECTION",
   risk: "SIGNAL",
   signal: "SIGNAL",
+  paper: "TRADING",
   health: "HEALTH",
   maintenance: "BACKUP",
 };
@@ -34,6 +37,7 @@ const TASK_TTL_MS: Record<TriggerTask, number> = {
   discovery: 15 * 60_000,
   risk: 15 * 60_000,
   signal: 15 * 60_000,
+  paper: 15 * 60_000,
   health: 5 * 60_000,
   maintenance: 30 * 60_000,
 };
@@ -70,6 +74,9 @@ export async function runTriggeredTask(
         break;
       case "signal":
         await runSignalShadow(db);
+        break;
+      case "paper":
+        await createPaperTradingService({ db, now: () => now }).runCycle();
         break;
       case "health":
         await runHealthProbe(db);

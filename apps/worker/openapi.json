@@ -3362,6 +3362,972 @@
           }
         }
       }
+    },
+    "/api/v1/paper-trading/status": {
+      "get": {
+        "tags": [
+          "Paper Trading"
+        ],
+        "summary": "Personal paper trading status, baseline, reconciliation and rejection events",
+        "operationId": "getPaperTradingStatus",
+        "responses": {
+          "200": {
+            "description": "Paper trading status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "baseline": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "enum": [
+                                "global"
+                              ]
+                            },
+                            "accountId": {
+                              "type": "string"
+                            },
+                            "initialCash": {
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            },
+                            "feeMaker": {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            "feeTaker": {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            "feeFlat": {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            "slippageBps": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1000
+                            },
+                            "evidence": {
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0
+                            },
+                            "updatedAt": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "accountId",
+                            "initialCash",
+                            "feeMaker",
+                            "feeTaker",
+                            "feeFlat",
+                            "slippageBps",
+                            "evidence",
+                            "version",
+                            "updatedAt"
+                          ]
+                        },
+                        "account": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "accountId": {
+                              "type": "string"
+                            },
+                            "baseCurrency": {
+                              "type": "string"
+                            },
+                            "cash": {
+                              "type": "number"
+                            },
+                            "lockedCash": {
+                              "type": "number"
+                            },
+                            "realizedPnl": {
+                              "type": "number"
+                            },
+                            "updatedAt": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "accountId",
+                            "baseCurrency",
+                            "cash",
+                            "lockedCash",
+                            "realizedPnl",
+                            "updatedAt"
+                          ]
+                        },
+                        "reconciliation": {
+                          "type": "object",
+                          "properties": {
+                            "consistent": {
+                              "type": "boolean"
+                            },
+                            "cash": {
+                              "type": "number"
+                            },
+                            "ledgerSum": {
+                              "type": "number"
+                            },
+                            "discrepancy": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "consistent",
+                            "cash",
+                            "ledgerSum",
+                            "discrepancy"
+                          ]
+                        },
+                        "recentEvents": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "clientOrderId": {
+                                "type": "string"
+                              },
+                              "tokenId": {
+                                "type": "string"
+                              },
+                              "side": {
+                                "type": "string",
+                                "enum": [
+                                  "BUY",
+                                  "SELL"
+                                ]
+                              },
+                              "status": {
+                                "type": "string"
+                              },
+                              "reason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "signalId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "strategyVersion": {
+                                "type": "string"
+                              },
+                              "createdAt": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "clientOrderId",
+                              "tokenId",
+                              "side",
+                              "status",
+                              "reason",
+                              "signalId",
+                              "strategyVersion",
+                              "createdAt"
+                            ]
+                          }
+                        },
+                        "recentOrders": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "orderId": {
+                                "type": "string"
+                              },
+                              "clientOrderId": {
+                                "type": "string"
+                              },
+                              "accountId": {
+                                "type": "string"
+                              },
+                              "tokenId": {
+                                "type": "string"
+                              },
+                              "scope": {
+                                "type": "string",
+                                "enum": [
+                                  "cex",
+                                  "solana"
+                                ]
+                              },
+                              "side": {
+                                "type": "string",
+                                "enum": [
+                                  "BUY",
+                                  "SELL"
+                                ]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "PENDING_CREATE",
+                                  "OPEN",
+                                  "PARTIALLY_FILLED",
+                                  "FILLED",
+                                  "CANCELED",
+                                  "FAILED",
+                                  "PENDING_CANCEL"
+                                ]
+                              },
+                              "price": {
+                                "type": "number"
+                              },
+                              "amount": {
+                                "type": "number"
+                              },
+                              "filled": {
+                                "type": "number"
+                              },
+                              "fee": {
+                                "type": "number"
+                              },
+                              "strategyVersion": {
+                                "type": "string"
+                              },
+                              "signalId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "createdAt": {
+                                "type": "integer"
+                              },
+                              "updatedAt": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "orderId",
+                              "clientOrderId",
+                              "accountId",
+                              "tokenId",
+                              "scope",
+                              "side",
+                              "status",
+                              "price",
+                              "amount",
+                              "filled",
+                              "fee",
+                              "strategyVersion",
+                              "signalId",
+                              "createdAt",
+                              "updatedAt"
+                            ]
+                          }
+                        },
+                        "liveStrategies": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "strategyId": {
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "string"
+                              },
+                              "decisions": {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            },
+                            "required": [
+                              "strategyId",
+                              "version",
+                              "decisions"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "baseline",
+                        "account",
+                        "reconciliation",
+                        "recentEvents",
+                        "recentOrders",
+                        "liveStrategies"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "requestId"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/paper-trading/orders": {
+      "post": {
+        "tags": [
+          "Paper Trading"
+        ],
+        "summary": "Submit a simulated paper order with portfolio risk checks",
+        "operationId": "submitPaperOrder",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "clientOrderId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "tokenId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "scope": {
+                    "type": "string",
+                    "enum": [
+                      "cex",
+                      "solana"
+                    ]
+                  },
+                  "side": {
+                    "type": "string",
+                    "enum": [
+                      "BUY",
+                      "SELL"
+                    ]
+                  },
+                  "price": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "amount": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "strategyVersion": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "signalId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "orderBook": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "prefixItems": [
+                        {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        }
+                      ]
+                    },
+                    "maxItems": 50
+                  },
+                  "quotePrice": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "liquidityUsd": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "required": [
+                  "clientOrderId",
+                  "tokenId",
+                  "scope",
+                  "side",
+                  "price",
+                  "amount",
+                  "strategyVersion"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Paper order result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "order": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "orderId": {
+                              "type": "string"
+                            },
+                            "clientOrderId": {
+                              "type": "string"
+                            },
+                            "accountId": {
+                              "type": "string"
+                            },
+                            "tokenId": {
+                              "type": "string"
+                            },
+                            "scope": {
+                              "type": "string",
+                              "enum": [
+                                "cex",
+                                "solana"
+                              ]
+                            },
+                            "side": {
+                              "type": "string",
+                              "enum": [
+                                "BUY",
+                                "SELL"
+                              ]
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "PENDING_CREATE",
+                                "OPEN",
+                                "PARTIALLY_FILLED",
+                                "FILLED",
+                                "CANCELED",
+                                "FAILED",
+                                "PENDING_CANCEL"
+                              ]
+                            },
+                            "price": {
+                              "type": "number"
+                            },
+                            "amount": {
+                              "type": "number"
+                            },
+                            "filled": {
+                              "type": "number"
+                            },
+                            "fee": {
+                              "type": "number"
+                            },
+                            "strategyVersion": {
+                              "type": "string"
+                            },
+                            "signalId": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "createdAt": {
+                              "type": "integer"
+                            },
+                            "updatedAt": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "orderId",
+                            "clientOrderId",
+                            "accountId",
+                            "tokenId",
+                            "scope",
+                            "side",
+                            "status",
+                            "price",
+                            "amount",
+                            "filled",
+                            "fee",
+                            "strategyVersion",
+                            "signalId",
+                            "createdAt",
+                            "updatedAt"
+                          ]
+                        },
+                        "match": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "FILLED",
+                                "PARTIALLY_FILLED",
+                                "FAILED"
+                              ]
+                            },
+                            "filledAmount": {
+                              "type": "number"
+                            },
+                            "avgPrice": {
+                              "type": "number"
+                            },
+                            "totalFee": {
+                              "type": "number"
+                            },
+                            "fillCount": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "basis": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "filledAmount",
+                            "avgPrice",
+                            "totalFee",
+                            "fillCount",
+                            "basis"
+                          ]
+                        },
+                        "duplicate": {
+                          "type": "boolean"
+                        },
+                        "reason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "order",
+                        "match",
+                        "duplicate",
+                        "reason"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "requestId"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/paper-trading/run": {
+      "post": {
+        "tags": [
+          "Paper Trading"
+        ],
+        "summary": "Run one live-strategy signal and paper execution cycle",
+        "operationId": "runPaperCycle",
+        "responses": {
+          "200": {
+            "description": "Cycle summary",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "checkedAt": {
+                          "type": "integer"
+                        },
+                        "signalsEvaluated": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "ordersSubmitted": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "ordersFilled": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "rejected": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "reasons": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "required": [
+                        "checkedAt",
+                        "signalsEvaluated",
+                        "ordersSubmitted",
+                        "ordersFilled",
+                        "rejected",
+                        "reasons"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "requestId"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/paper-trading/baseline": {
+      "post": {
+        "tags": [
+          "Paper Trading"
+        ],
+        "summary": "Update paper trading baseline with mandatory evidence and version bump",
+        "operationId": "updatePaperBaseline",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "accountId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "initialCash": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "maximum": 1000000000
+                  },
+                  "feeMaker": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 0.1
+                  },
+                  "feeTaker": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 0.1
+                  },
+                  "feeFlat": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1000
+                  },
+                  "slippageBps": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1000
+                  },
+                  "evidence": {
+                    "type": "string",
+                    "minLength": 4,
+                    "maxLength": 500
+                  },
+                  "actor": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "required": [
+                  "accountId",
+                  "initialCash",
+                  "feeMaker",
+                  "feeTaker",
+                  "feeFlat",
+                  "slippageBps",
+                  "evidence",
+                  "actor"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated baseline",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "enum": [
+                            "global"
+                          ]
+                        },
+                        "accountId": {
+                          "type": "string"
+                        },
+                        "initialCash": {
+                          "type": "number",
+                          "exclusiveMinimum": 0
+                        },
+                        "feeMaker": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "feeTaker": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "feeFlat": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "slippageBps": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1000
+                        },
+                        "evidence": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        },
+                        "updatedAt": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "accountId",
+                        "initialCash",
+                        "feeMaker",
+                        "feeTaker",
+                        "feeFlat",
+                        "slippageBps",
+                        "evidence",
+                        "version",
+                        "updatedAt"
+                      ]
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "requestId"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/paper-trading/replay/{orderId}": {
+      "get": {
+        "tags": [
+          "Paper Trading"
+        ],
+        "summary": "Replay audit trail for a paper order",
+        "operationId": "replayPaperOrder",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "required": true,
+            "name": "orderId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audit entries for the order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "action": {
+                            "type": "string"
+                          },
+                          "entityType": {
+                            "type": "string"
+                          },
+                          "entityId": {
+                            "type": "string"
+                          },
+                          "detail": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "action",
+                          "entityType",
+                          "entityId",
+                          "detail",
+                          "createdAt"
+                        ]
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "requestId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "requestId"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "data",
+                    "meta"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "webhooks": {}
