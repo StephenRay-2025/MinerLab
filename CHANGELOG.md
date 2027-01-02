@@ -2,6 +2,15 @@
 
 根变更日志，按日期倒序汇总 v0.9.0 之后 AlphaEngine G0–G4 与 Beta 观察的变更与验证记录；v0.2.0–v0.9.0 的逐版本明细见 `docs/phases/vX.Y.0/CHANGELOG.md` 与 `docs/ACCEPTANCE_SUMMARY.md`。
 
+## 2027-01-02（16:48）— ENG-1～ENG-5 个人模拟盘执行链投产
+
+- **ENG-3 虚拟资金基线**：迁移 `0015_paper_trading_baseline.sql` 新增 `paper_trading_config`（版本+证据）与 `paper_order_event`；默认 10,000 USDT 虚拟资金、taker 0.1%、保守滑点 10bps，幂等初始化 `sim_account` 与 DEPOSIT 流水（`src/services/paper-trading-service.ts`）。
+- **ENG-1 模拟下单执行器**：新增 `POST /api/v1/paper-trading/orders`、`/run`、`/baseline`、`GET /status`、`/replay/:orderId`（均受 Access 保护），`submitOrder` 复用 `submitSimOrder`（Kill Switch → 预算/持仓 → 组合风控 → 单事务账本），拒绝与成交均落 `paper_order_event`；外部调度白名单新增 `task=paper`（`.github/workflows/scheduler.yml`）。
+- **ENG-2 三策略实时信号**：`src/services/live-strategy-service.ts` 由真实历史 Ticker 构造只读升序 OHLCV，调用 `runStrategiesParallel` 落 `ring_score`/`momentum_breakout`/`mean_reversion` 信号，健康源为 0 时禁买。
+- **ENG-4 实时撮合输入**：`src/trading/paper-execution.ts` 纯函数 `buildConservativeOrderBook` 仅用真实 bid/ask 或显式滑点口径与当日成交额 1% 深度，缺失流动性返回 `unavailable` 不臆造；`orderAmountForSignal` 显式定量。
+- **ENG-5 前台视图**：生成式客户端接入 5 个端点，Dashboard 新增 `/dashboard/paper-trading`（基线/对账、执行周期、手工下单、订单与拒绝原因、审计回放、实时策略统计）。
+- **验证**：新增 8 项纯函数单测 + 4 项真实 D1 集成测试，全仓 **217 用例全绿**（worker 212 + dashboard 5），format / typecheck / schema / build / 生产 dry-run 全通过；生产构建 `e5894fd9` success、15 段迁移，Actions run `53274130659` 实测 3 笔三策略 `FILLED` 模拟单、`signal=3`、`ledger_entry=7`、`audit_log=11`，`cash=ledger_sum=8996.997870989191`（discrepancy=0），`SIM_ONLY` 未改动。提交 `a8365ac`、`28fb19f`。检查清单 ENG 更新为 5/5、VER 更新为 5/9。
+
 ## 2027-01-02 — 个人模拟盘检查清单与 Day 5 观察
 
 - **范围判定**：个人小规模模拟盘目标锁定 G4（`SIM_ONLY` 持续生效），G5 受控实盘不适用；「第 1 条授权没拿到」作为 EX-1 写入 `D:/Files/Buddy-Tencent/AlphaEngine/PAPER_TRADING_CHECKLIST.md`，并注明 `CHARTER.md` §5 禁止静默降门槛、正式改章程须先提交 ADR 经所有者确认。
