@@ -2,6 +2,15 @@
 
 根变更日志，按日期倒序汇总 v0.9.0 之后 AlphaEngine G0–G4 与 Beta 观察的变更与验证记录；v0.2.0–v0.9.0 的逐版本明细见 `docs/phases/vX.Y.0/CHANGELOG.md` 与 `docs/ACCEPTANCE_SUMMARY.md`。
 
+## 2027-01-02（22:52）— OP-1～OP-4/OP-7 收敛与 G4 验收推进
+
+- **OP-1 安全窗口恢复**：21:33 `safetyPaused=true`（`CIRCUIT_OPEN:provider:dex_screener`，持续约 58 分钟，命中 T2/P1）；Actions run `53311362588` 可信出口回推触发 `RESUME` 事件 `4313b025-0bfe-4a1a-b8d4-8616f71862bf`，22:35 `/health` `safetyPaused=false`、`reason=null`。
+- **OP-2 T4 收敛**：依据 Actions run `53311585081` 出口探测（`ok=16 failed=10`），提交 `a2dd14a` 将出口目标 26→16、边缘目标收敛为空（策略 C `EGRESS_ONLY`），剔除持续 451/429/404/SYMBOL_NOT_FOUND 的 binance、binance_futures、geckoterminal、yahoo_finance、deribit、okx_options 与两个未挂牌符号；6 个历史 OPEN 均属已收敛源，derivative 类无活跃源如实披露。
+- **OP-3 T1 修复**：新增 `src/discovery/ticker-fallback.ts`，发现上游全失败时从真实 fresh Ticker 构造回退候选，打通「行情→发现→风险→信号→模拟单」目标链；收敛版部署后 D1 `job_runs` 5/5=100%（`error_code` 全 null），Actions run `53312724790`/`53312756651`/`53312790308`/`53312823569`/`53312859132` 全 success；生产 `token=8`、`risk_evaluation=4`、`signal=15`、`sim_order=9`、`ledger_entry=19`，`cash=ledger_sum=7553.193568890078`（discrepancy=0）。
+- **OP-4/OP-7**：新增真实 D1 集成演练 `tests/integration/kill-switch-drill-d1.test.ts`（提交 `6c4fa81`）覆盖激活→`KILL_SWITCH_ACTIVE` 拒绝→账本零漂移→解除→恢复成交；`SIM_ONLY` 与 6 项黑名单未改，红线复核通过。
+- **OP-8 提案**：新增 `ADR-0015-personal-paper-scope.md`（个人模拟盘不申请 G5、维持 `SIM_ONLY`），状态为提案待所有者书面确认，章程口径未静默变更。
+- **验证**：全仓 **222 用例全绿**（worker 217 + dashboard 5），format / typecheck / schema / build / 生产 dry-run 全通过；构建 `0637ffd8` success，15 段迁移。剩余 OP-5（30 天时间窗口）与 OP-6（所有者 OTP 登录态）。
+
 ## 2027-01-02（16:48）— ENG-1～ENG-5 个人模拟盘执行链投产
 
 - **ENG-3 虚拟资金基线**：迁移 `0015_paper_trading_baseline.sql` 新增 `paper_trading_config`（版本+证据）与 `paper_order_event`；默认 10,000 USDT 虚拟资金、taker 0.1%、保守滑点 10bps，幂等初始化 `sim_account` 与 DEPOSIT 流水（`src/services/paper-trading-service.ts`）。
