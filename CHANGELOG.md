@@ -1,0 +1,37 @@
+# MemeLab 变更记录（G0–G4 与 Beta）
+
+根变更日志，按日期倒序汇总 v0.9.0 之后 AlphaEngine G0–G4 与 Beta 观察的变更与验证记录；v0.2.0–v0.9.0 的逐版本明细见 `docs/phases/vX.Y.0/CHANGELOG.md` 与 `docs/ACCEPTANCE_SUMMARY.md`。
+
+## 2027-01-02 — 个人模拟盘检查清单与 Day 5 观察
+
+- **范围判定**：个人小规模模拟盘目标锁定 G4（`SIM_ONLY` 持续生效），G5 受控实盘不适用；「第 1 条授权没拿到」作为 EX-1 写入 `D:/Files/Buddy-Tencent/AlphaEngine/PAPER_TRADING_CHECKLIST.md`，并注明 `CHARTER.md` §5 禁止静默降门槛、正式改章程须先提交 ADR 经所有者确认。
+- **检查清单**：落盘 5 项工程闭环（ENG-1～5，0/5）与 9 项验证（VER-1～9，3/9 通过：VER-1/2/6），附当前实测、证据路径与复验命令；第一动作为 ENG-1 + ENG-3（下单执行器 + 模拟账户与虚拟资金基线）并补真实 D1 集成测试。
+- **Day 5 观察**：自动化采集器产出 `docs/phases/v0.9.0/observations/day-5-2027-01-02.json`（`unavailable=[]`，9 项 D1 查询全成功）；`/health` `checkedAt=1798852319579`、8 healthy / 8 down、6 按源 OPEN；D1 `job_runs` 7/10=70.0%（T1 命中，含 `ALL_SOURCES_FAILED`）、Actions 23/23=100%；账本三表 0/0/0；205 用例与生产 dry-run 全绿。G4 判定维持未通过，#75 保持 `in_progress`。
+- **同步**：更新根 `README.md` 为当前状态并新建本变更日志。
+
+## 2027-01-01 — Day 4–7 最小窗口启动、凭据闭环与命令归档
+
+- `505754a`：新增确定性采集器 `scripts/beta-daily-collect.mjs`，按 GMT+8 日界采 9 项 D1 查询、Actions 近 24h `schedule` 精确分页、`/health` 与 Access 302，纯函数判定 T1/T2/T3_REVIEW/T4，输出证据 JSON 与建议行；更新每日 09:00 自动化「AlphaEngine 每日行动协议（G4 最小窗口 Day 4–7）」，有效期 2027-01-01 ～ 01-05（01-05 只做 Day 7 收盘结论）。
+- `3fb241f`：采集器支持从本地 `.env`（已 gitignore）读取 `CF_TOKEN`，修复 09:03 自动化运行态无凭据导致 9 项 D1 `unavailable` 的问题；21:05 复跑 `--day 4 --date 2027-01-01` 覆盖 `observations/day-4-2027-01-01.json`（`unavailable=[]`：D1 14/20=70.0%、7 按源 OPEN / `CIRCUIT_OPEN` 3、`PAUSE` 0、账本 0/0/0、Actions 24/24）；`.env.example` 补占位说明，证据目录加入 `.prettierignore`。
+- `1d1d273`：新增 `docs/phases/v0.9.0/BETA_DAY4_7_COMMANDS.md`，归档公共双通道环境、Day 4–7 一键命令与逐日证据路径、等价手工全套命令、T1–T4 判据、派生写入位置、Day 7 收盘复核与异常处置；文档中 `d1q` 函数已实跑验证。
+
+## 2026-12-31 — G0–G4 阶段验证、D1–D12 报告与最小窗口启动
+
+- `3bf1e55`：新增 `docs/operations/PHASE_G0_G4_VERIFICATION.md`（按 D1–D12 报告体例逐项 DoD 核对：G0/G1/G2/G3 通过，G4 工程联动通过但 Gate 未通过，G5 未启动）与四项待办 #85/#75/#76/#86 清单；补齐 `BETA_OBSERVATION.md` Day 3 与 `METRICS_LEDGER.md` 的全部「未采集」D1 明细（9 healthy / 7 down、job_runs 9/12、调用日志 81 次、资源采样 6 行全 0ms、账本三表 0 行、暂停 4h35m33s 精确事件 ID）。
+- `e92ceac`：新增 `docs/operations/GATE_VERIFICATION_REPORT.md`（D1–D12 交付闸门 12/12 全空与生产证据快照）；`d170845`：G4 出口失败驱动按源熔断、`isFreshEgressTicker` 新鲜度保护、`DATA_CHAIN_UNAVAILABLE` 数据链质量闸与 `GET /api/v1/egress/link`（ADR-0014，205 用例全绿，Actions run `52703690950` 验证 `provider:binance` OPEN 且 `safetyPaused=false`）。
+- 同日启动 G4 最小窗口 Day 4–7：固化双通道约束（Worker 走默认代理、Cloudflare/GitHub API `--noproxy '*'` 直连），并披露 12-30 无观察行、最小窗口 7 天不等于 7 个连续自然日。
+
+## 2026-12-30 — G3 组合风控、Kill Switch 与前台闭环
+
+- `0790985`（ADR-0013、迁移 `0013`）：8 项组合限额纯函数引擎、显式规则与稳定拒绝码、`kill_switch_state` 单行 `global`、`risk_daily_stat` 事务日统计、Kill Switch 联动安全暂停与审计事件、交易前预算校验顺序与同毫秒暂停排序修复，199 用例全绿。
+- `cc2cc03`（迁移 `0014`）：显式相关性组配置 `portfolio_correlation_group`（默认空表不臆造相关性）与 `POST /api/v1/portfolio/correlation-groups`；Dashboard `/dashboard/portfolio-risk` 风控控制台经生成式 OpenAPI 客户端接入，200 用例全绿。
+- `a824134`：补入 SafeTrade `QTC/USDT → qtcusdt` Actions 出口目标（26 目标），Actions run `52660084661` 与 D1 真实落库 0.3167。
+
+## 2026-12-29 — G1 多资产数据层与 G2 策略回测
+
+- G1（`ADR-0011`、迁移 `0009`–`0012`）：4 类资产各 ≥2 healthy 源、16 源统一 Ticker 契约、26 个出口目标、SafeTrade curl TLS 指纹适配；`PEARL/USDT`、`PEARL/BTC`、`QUANTUS/USDT`、`QTC/USDT` 真实落库。
+- G2（`ADR-0012`）：3 策略注册表与跨资产标准化回测，12 组 `noLeakage=12/12`、双次哈希一致；样本功效不足（0–1 笔/组）已披露，不得用于策略上线。
+
+## 2026-12-22 — v0.9.0 Hardening & Beta 基线
+
+- 完成 v0.2.0–v0.9.0 全部实现与代码验收，`SIM_ONLY` 守卫、能力黑名单、Access 保护、安全审查与备份恢复演练闭环；明细见 `docs/ACCEPTANCE_SUMMARY.md` 与 `docs/phases/v0.2.0/CHANGELOG.md` ～ `v0.9.0/CHANGELOG.md`。

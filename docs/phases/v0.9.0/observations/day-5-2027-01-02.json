@@ -1,0 +1,292 @@
+{
+  "day": 5,
+  "date": "2027-01-02",
+  "dayStartMs": 1798819200000,
+  "dayEndMs": 1798905600000,
+  "collectedAt": "2027-01-02T01:12:14.519Z",
+  "health": {
+    "ok": true,
+    "data": {
+      "status": "degraded",
+      "checkedAt": 1798852319579,
+      "leaseOrPause": {
+        "safetyPaused": false,
+        "reason": null,
+        "activeLeases": 0
+      },
+      "circuit": {
+        "openCount": 6,
+        "halfOpenCount": 0,
+        "keys": [
+          "provider:deribit",
+          "provider:okx_options",
+          "provider:binance",
+          "provider:geckoterminal",
+          "provider:binance_futures",
+          "provider:yahoo_finance"
+        ]
+      },
+      "dataChain": {
+        "healthySources": 8,
+        "downSources": 8,
+        "unconfiguredSources": 0,
+        "totalSources": 16,
+        "recentFailedJobs": 3,
+        "recentJobRuns": 10
+      }
+    },
+    "meta": {
+      "requestId": "a0d68cfa-db81-49d4-ad84-30b081a3417e"
+    }
+  },
+  "access": {
+    "/dashboard/": 302,
+    "/api/v1/overview": 302,
+    "/api/v1/portfolio/risk": 302
+  },
+  "actions": {
+    "total": 23,
+    "success": 23,
+    "failed": 0,
+    "latestId": 53225998138
+  },
+  "rows": {
+    "jobRuns": [
+      {
+        "status": "failed",
+        "n": 3
+      },
+      {
+        "status": "success",
+        "n": 7
+      }
+    ],
+    "jobErrors": [
+      {
+        "error_code": "NO_TARGETS",
+        "n": 4
+      },
+      {
+        "error_code": "NO_CANDIDATES",
+        "n": 2
+      },
+      {
+        "error_code": "ALL_SOURCES_FAILED",
+        "n": 1
+      }
+    ],
+    "circuits": [
+      {
+        "breaker_key": "market-collection",
+        "state": "CLOSED",
+        "failure_count": 0,
+        "success_count": 11,
+        "last_error_code": null
+      },
+      {
+        "breaker_key": "provider:binance",
+        "state": "OPEN",
+        "failure_count": 33,
+        "success_count": 0,
+        "last_error_code": "EXCHANGE_NOT_AVAILABLE"
+      },
+      {
+        "breaker_key": "provider:binance_futures",
+        "state": "OPEN",
+        "failure_count": 11,
+        "success_count": 0,
+        "last_error_code": "EXCHANGE_NOT_AVAILABLE"
+      },
+      {
+        "breaker_key": "provider:bitget",
+        "state": "CLOSED",
+        "failure_count": 1,
+        "success_count": 0,
+        "last_error_code": "SYMBOL_NOT_FOUND"
+      },
+      {
+        "breaker_key": "provider:bitget_futures",
+        "state": "CLOSED",
+        "failure_count": 0,
+        "success_count": 0,
+        "last_error_code": null
+      },
+      {
+        "breaker_key": "provider:cnbc_quote",
+        "state": "CLOSED",
+        "failure_count": 0,
+        "success_count": 0,
+        "last_error_code": null
+      },
+      {
+        "breaker_key": "provider:deribit",
+        "state": "OPEN",
+        "failure_count": 10,
+        "success_count": 0,
+        "last_error_code": "EXCHANGE_NOT_AVAILABLE"
+      },
+      {
+        "breaker_key": "provider:dex_screener",
+        "state": "CLOSED",
+        "failure_count": 1,
+        "success_count": 5,
+        "last_error_code": "RATE_LIMIT_EXCEEDED"
+      },
+      {
+        "breaker_key": "provider:gateio",
+        "state": "CLOSED",
+        "failure_count": 0,
+        "success_count": 0,
+        "last_error_code": null
+      },
+      {
+        "breaker_key": "provider:geckoterminal",
+        "state": "OPEN",
+        "failure_count": 11,
+        "success_count": 0,
+        "last_error_code": "EXCHANGE_NOT_AVAILABLE"
+      },
+      {
+        "breaker_key": "provider:mexc",
+        "state": "CLOSED",
+        "failure_count": 0,
+        "success_count": 0,
+        "last_error_code": null
+      },
+      {
+        "breaker_key": "provider:okx_options",
+        "state": "OPEN",
+        "failure_count": 10,
+        "success_count": 0,
+        "last_error_code": "SYMBOL_NOT_FOUND"
+      },
+      {
+        "breaker_key": "provider:okx_swap",
+        "state": "CLOSED",
+        "failure_count": 0,
+        "success_count": 0,
+        "last_error_code": null
+      },
+      {
+        "breaker_key": "provider:safetrade",
+        "state": "CLOSED",
+        "failure_count": 0,
+        "success_count": 0,
+        "last_error_code": null
+      },
+      {
+        "breaker_key": "provider:solana_rpc",
+        "state": "CLOSED",
+        "failure_count": 0,
+        "success_count": 0,
+        "last_error_code": null
+      },
+      {
+        "breaker_key": "provider:twelve_data",
+        "state": "CLOSED",
+        "failure_count": 0,
+        "success_count": 0,
+        "last_error_code": null
+      },
+      {
+        "breaker_key": "provider:yahoo_finance",
+        "state": "OPEN",
+        "failure_count": 11,
+        "success_count": 0,
+        "last_error_code": "RATE_LIMIT_EXCEEDED"
+      }
+    ],
+    "incidents": [
+      {
+        "kind": "CIRCUIT_OPEN",
+        "n": 1
+      },
+      {
+        "kind": "FAILURE",
+        "n": 19
+      },
+      {
+        "kind": "RECOVERY",
+        "n": 2
+      }
+    ],
+    "pauseResume": [],
+    "resources": [
+      {
+        "max_duration_ms": 0,
+        "d1_read_rows": 0,
+        "d1_write_rows": 1,
+        "external_calls": 0,
+        "samples": 1
+      }
+    ],
+    "callErrors": [
+      {
+        "source": "binance",
+        "error_code": "EXCHANGE_NOT_AVAILABLE",
+        "n": 6
+      },
+      {
+        "source": "bitget",
+        "error_code": "SYMBOL_NOT_FOUND",
+        "n": 4
+      },
+      {
+        "source": "binance_futures",
+        "error_code": "EXCHANGE_NOT_AVAILABLE",
+        "n": 2
+      },
+      {
+        "source": "deribit",
+        "error_code": "EXCHANGE_NOT_AVAILABLE",
+        "n": 2
+      },
+      {
+        "source": "geckoterminal",
+        "error_code": "EXCHANGE_NOT_AVAILABLE",
+        "n": 2
+      },
+      {
+        "source": "okx_options",
+        "error_code": "SYMBOL_NOT_FOUND",
+        "n": 2
+      },
+      {
+        "source": "yahoo_finance",
+        "error_code": "RATE_LIMIT_EXCEEDED",
+        "n": 2
+      },
+      {
+        "source": "dex_screener",
+        "error_code": "RATE_LIMIT_EXCEEDED",
+        "n": 1
+      }
+    ],
+    "ledger": [
+      {
+        "ledger": 0,
+        "orders": 0,
+        "positions": 0
+      }
+    ],
+    "sources": [
+      {
+        "status": "down",
+        "n": 8
+      },
+      {
+        "status": "healthy",
+        "n": 8
+      }
+    ]
+  },
+  "unavailable": [],
+  "triggers": {
+    "triggers": [
+      "T1",
+      "T4"
+    ],
+    "maxPauseMs": 0,
+    "openPause": false
+  }
+}
