@@ -27,6 +27,7 @@ on:
           - discovery
           - risk
           - signal
+          - paper
           - health
           - maintenance
           - egress-probe
