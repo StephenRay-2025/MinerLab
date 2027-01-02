@@ -58,6 +58,7 @@ async function writeJobRun(db: D1Database, run: JobRunRecord): Promise<void> {
       run.errorCode,
       run.errorMessage,
       JSON.stringify({
+        mode: run.targets === 0 ? "EGRESS_ONLY" : "EDGE_COLLECTION",
         succeeded: run.succeeded,
         failed: run.failed,
         skipped: run.skipped,

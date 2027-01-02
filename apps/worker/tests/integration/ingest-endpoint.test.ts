@@ -181,10 +181,11 @@ describe("signed ingest endpoint (ADR-0010)", () => {
       .bind(MARKET_GLOBAL_CIRCUIT_KEY)
       .first<Record<string, unknown>>();
     expect(circuit?.state).toBe("CLOSED");
-    const edgeCircuit = await env.DB.prepare(
-      "SELECT state FROM circuit_breaker_state WHERE breaker_key = 'provider:dex_screener'",
+    // OP-2 收敛后边缘目标为空；可信出口回推解除回推源自身与全局暂停，不掩盖边缘历史熔断。
+    const egressCircuit = await env.DB.prepare(
+      "SELECT state FROM circuit_breaker_state WHERE breaker_key = 'provider:binance'",
     ).first<Record<string, unknown>>();
-    expect(edgeCircuit?.state).toBe("CLOSED");
+    expect(egressCircuit?.state).toBe("CLOSED");
     expect((await hardening.getSafetyPause()).active).toBe(false);
 
     const incidents = await env.DB.prepare(

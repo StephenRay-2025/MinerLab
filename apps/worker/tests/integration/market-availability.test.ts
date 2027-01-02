@@ -45,21 +45,19 @@ describe("strategy A market collection (real D1)", () => {
     const fetchMock = vi.fn(async () => dexScreenerResponse());
     await runMarketCollection(env.DB, fetchMock, NOW);
 
-    // 只调用一次（Worker 只承担边缘可用的 DEX Screener）。
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    // OP-2 收敛后 Worker 边缘目标为空，零外部调用，权威采集由 Actions 出口承担。
+    expect(fetchMock).toHaveBeenCalledTimes(0);
     const calls = await env.DB.prepare(
       "SELECT source, status FROM provider_call_log ORDER BY observed_at DESC",
     ).all<Record<string, unknown>>();
-    expect(calls.results).toHaveLength(1);
-    expect(calls.results?.[0]).toMatchObject({ source: "dex_screener", status: "success" });
+    expect(calls.results).toHaveLength(0);
 
     const sources = await env.DB.prepare(
       "SELECT source_id, status, last_error_code, last_success_at FROM source_status ORDER BY source_id",
     ).all<Record<string, unknown>>();
     const byId = new Map(sources.results?.map((r) => [String(r.source_id), r]));
-    expect(byId.get("dex_screener")).toMatchObject({ status: "healthy", last_error_code: null });
     // 策略 C 下 Worker 不覆盖由 Actions 回推决定的源状态。
-    for (const id of ["binance", "bitget", "geckoterminal", "solana_rpc"]) {
+    for (const id of ["binance", "bitget", "dex_screener", "geckoterminal", "solana_rpc"]) {
       expect(byId.get(id)).toMatchObject({ status: "not_configured", last_error_code: null });
     }
 
@@ -67,10 +65,12 @@ describe("strategy A market collection (real D1)", () => {
       "SELECT status, error_code, metadata_json FROM job_runs ORDER BY started_at DESC LIMIT 1",
     ).first<Record<string, unknown>>();
     expect(job?.status).toBe("success");
+    expect(job?.error_code).toBeNull();
     expect(JSON.parse(String(job?.metadata_json))).toMatchObject({
-      succeeded: 1,
+      mode: "EGRESS_ONLY",
+      succeeded: 0,
       failed: 0,
-      targets: 1,
+      targets: 0,
     });
   });
 

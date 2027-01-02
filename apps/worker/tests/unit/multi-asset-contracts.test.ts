@@ -11,6 +11,7 @@ import {
   cryptoPairTargets,
   MULTI_ASSET_EGRESS_TARGETS,
   multiAssetEgressTargets,
+  activeCollectionTargets,
   allEgressCollectionTargets,
 } from "../../src/providers/availability";
 import { providersByAssetClass } from "../../src/providers";
@@ -76,16 +77,17 @@ describe("G1 multi-asset contracts (ADR-0011)", () => {
     ).toThrow();
   });
 
-  it("includes all four requested crypto pairs and covers four asset classes", () => {
+  it("includes all four requested crypto pairs and OP-2 converged egress targets", () => {
     const pairSymbols = new Set(CRYPTO_PAIR_TARGETS.map((t) => t.symbol));
     for (const pair of REQUIRED_PAIRS) {
       expect(pairSymbols.has(pair)).toBe(true);
     }
+    // OP-2 收敛依据 Actions run 53311585081：derivative 两源持续失败，如实暂停该类出口采集。
     expect(new Set(MULTI_ASSET_EGRESS_TARGETS.map((t) => t.assetClass))).toEqual(
-      new Set(assetClassSchema.options),
+      new Set(["crypto_spot", "crypto_perp", "equity"]),
     );
-    // 旧策略 A/C 目标函数语义保持不变。
-    expect(allEgressCollectionTargets().length).toBe(26);
+    expect(activeCollectionTargets()).toEqual([]);
+    expect(allEgressCollectionTargets().length).toBe(16);
     const copy = cryptoPairTargets();
     copy[0].symbol = "MUTATED";
     expect(CRYPTO_PAIR_TARGETS[0].symbol).toBe("PRL/USDT");

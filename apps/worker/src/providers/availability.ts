@@ -34,9 +34,9 @@ export const SOURCE_AVAILABILITY: readonly SourceAvailability[] = [
   },
   {
     source: "dex_screener",
-    availability: "enabled",
-    reasonCode: null,
-    evidence: "Cloudflare edge serial 5/5 HTTP 200, 4-7ms",
+    availability: "blocked",
+    reasonCode: "UPSTREAM_RATE_LIMIT",
+    evidence: "Cloudflare edge RATE_LIMIT_EXCEEDED (2027-01-02 21:33 PAUSE); Actions egress 429",
   },
   {
     source: "geckoterminal",
@@ -60,17 +60,16 @@ export const SOURCE_AVAILABILITY: readonly SourceAvailability[] = [
  */
 export const EGRESS_COLLECTION_ENABLED = true;
 
-/** 策略 A 唯一启用的 Worker 采集目标：串行、低频（5 分钟一次，由 GitHub Actions 调度）。 */
-export const ACTIVE_COLLECTION_TARGETS: readonly CollectionTarget[] = [
-  { source: "dex_screener", symbol: "SOL" },
-];
+/**
+ * OP-2 收敛（2027-01-02，依据 Actions run 53311585081 出口探测矩阵 ok=16 failed=10）：
+ * 边缘 dex_screener 持续 429，策略 C 下权威采集全部由 Actions 出口回推承担，
+ * 边缘目标列表收敛为空，避免每 5 分钟触发 ALL_SOURCES_FAILED / 全局安全暂停。
+ */
+export const ACTIVE_COLLECTION_TARGETS: readonly CollectionTarget[] = [];
 
-/** 由 GitHub Actions 出口采集的目标（Worker 直连被封或受限的源）。 */
+/** 由 GitHub Actions 出口采集的目标（仅保留探测实测 HTTP 200 的源/符号）。 */
 export const EGRESS_COLLECTION_TARGETS: readonly CollectionTarget[] = [
-  { source: "binance", symbol: "BTC/USDT" },
-  { source: "binance", symbol: "ETH/USDT" },
   { source: "bitget", symbol: "BTC/USDT" },
-  { source: "geckoterminal", symbol: "SOL" },
   { source: "solana_rpc", symbol: "So11111111111111111111111111111111111111112" },
 ];
 
@@ -85,12 +84,13 @@ export function egressCollectionTargets(): CollectionTarget[] {
  */
 export type MultiAssetCollectionTarget = CollectionTarget & { assetClass: AssetClass };
 
+/**
+ * G1 多资产扩展目标（ADR-0011 / OP-2 收敛）：移除探测持续 451/429/404/SYMBOL_NOT_FOUND
+ * 的 binance、bitget PRL/BTC、bitget QUANTUS/USDT；其余目标均实测 HTTP 200。
+ */
 export const CRYPTO_PAIR_TARGETS: readonly MultiAssetCollectionTarget[] = [
   { source: "bitget", symbol: "PRL/USDT", assetClass: "crypto_spot" },
-  { source: "bitget", symbol: "PRL/BTC", assetClass: "crypto_spot" },
   { source: "bitget", symbol: "ETH/USDT", assetClass: "crypto_spot" },
-  { source: "bitget", symbol: "QUANTUS/USDT", assetClass: "crypto_spot" },
-  { source: "binance", symbol: "ETH/USDT", assetClass: "crypto_spot" },
   { source: "gateio", symbol: "PRL/USDT", assetClass: "crypto_spot" },
   { source: "gateio", symbol: "ETH/USDT", assetClass: "crypto_spot" },
   { source: "mexc", symbol: "PRL/USDT", assetClass: "crypto_spot" },
@@ -103,16 +103,13 @@ export const CRYPTO_PAIR_TARGETS: readonly MultiAssetCollectionTarget[] = [
   { source: "safetrade", symbol: "QTC/USDT", assetClass: "crypto_spot" },
 ];
 
+/** 仅保留探测实测 HTTP 200 的跨资产目标；derivative 两源当前不可用，如实收敛不伪造健康。 */
 export const MULTI_ASSET_EGRESS_TARGETS: readonly MultiAssetCollectionTarget[] = [
   ...CRYPTO_PAIR_TARGETS,
-  { source: "binance_futures", symbol: "BTC/USDT", assetClass: "crypto_perp" },
   { source: "bitget_futures", symbol: "BTC/USDT", assetClass: "crypto_perp" },
   { source: "okx_swap", symbol: "BTC-USDT-SWAP", assetClass: "crypto_perp" },
-  { source: "yahoo_finance", symbol: "AAPL", assetClass: "equity" },
   { source: "cnbc_quote", symbol: "AAPL", assetClass: "equity" },
   { source: "twelve_data", symbol: "AAPL", assetClass: "equity" },
-  { source: "deribit", symbol: "BTC-30DEC26-48000-C", assetClass: "derivative" },
-  { source: "okx_options", symbol: "BTC-USD-261230-48000-C", assetClass: "derivative" },
 ];
 
 export function cryptoPairTargets(): MultiAssetCollectionTarget[] {

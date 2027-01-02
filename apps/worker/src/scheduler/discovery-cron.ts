@@ -5,6 +5,7 @@ import { discoverSolanaTokens } from "../discovery/solana-source";
 import { JobRunModel } from "../endpoints/models/base";
 import { getCursor } from "../repositories/discovery";
 import { commitCursor, processDiscoveryCandidates } from "../services/discovery-service";
+import { loadTickerFallbackCandidates } from "../discovery/ticker-fallback";
 
 export const DISCOVERY_JOB = "token-pool-discovery";
 
@@ -68,9 +69,14 @@ export async function runDiscovery(
     }
 
     if (allCandidates.length === 0) {
+      const fallback = await loadTickerFallbackCandidates(db);
+      allCandidates.push(...fallback);
+      sourceStats.ticker_fallback = fallback.length;
+    }
+    if (allCandidates.length === 0) {
       status = "failed";
       errorCode = "NO_CANDIDATES";
-      errorMessage = "All discovery sources returned no candidates";
+      errorMessage = "All discovery sources and ticker fallback returned no candidates";
     } else {
       await processDiscoveryCandidates(allCandidates, { db, now: () => now, provenance: "live" });
     }
